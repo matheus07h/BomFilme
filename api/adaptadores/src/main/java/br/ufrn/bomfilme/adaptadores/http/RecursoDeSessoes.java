@@ -9,6 +9,7 @@ import br.ufrn.bomfilme.dominio.Paginacao;
 import br.ufrn.bomfilme.dominio.Sessao;
 import br.ufrn.bomfilme.dominio.Pagina;
 import br.ufrn.bomfilme.dominio.StatusDaCompra;
+import io.quarkus.security.Authenticated;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -34,6 +35,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 @Path("/sessoes")
@@ -177,6 +179,8 @@ public class RecursoDeSessoes {
     @POST
     @Path("/{id}/compras")
     @Consumes(MediaType.APPLICATION_JSON)
+    @Authenticated
+    @SecurityRequirement(name = ConfiguracaoOpenApi.ESQUEMA_JWT)
     @Operation(summary = "Compra um assento da sessão",
             description = """
                     A venda fecha no início da sessão. Reserva o assento e pede o pagamento \
@@ -192,6 +196,8 @@ public class RecursoDeSessoes {
             description = "Pagamento sem resposta: compra PENDENTE, sem ingresso, com o assento reservado",
             content = @Content(schema = @Schema(implementation = CompraResponse.class)))
     @APIResponse(responseCode = "400", description = "Corpo ausente ou assentoId inválido",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "401", description = "Sem token, ou token inválido ou expirado",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     @APIResponse(responseCode = "404", description = "A sessão não existe, ou o assento não pertence à sala da sessão",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))

@@ -75,6 +75,7 @@ class CompraAprovadaTest extends CenarioDeCompra {
                 .extract().path("id");
 
         given()
+                .header("Authorization", sessoes.bearerDeUsuarioNovo())
                 .when().get("/compras/{id}", compraId)
                 .then()
                 .statusCode(200)
@@ -87,6 +88,7 @@ class CompraAprovadaTest extends CenarioDeCompra {
         comprarPelaRota().statusCode(201);
 
         given()
+                .header("Authorization", sessoes.bearerDeUsuarioNovo())
                 .contentType(ContentType.JSON)
                 .body(Map.of("assentoId", assento.id()))
                 .when().post("/sessoes/{id}/compras", sessao.id())
@@ -102,6 +104,7 @@ class CompraAprovadaTest extends CenarioDeCompra {
         var assentoDeOutraSala = dados.assento(outraSala, "A", 1);
 
         given()
+                .header("Authorization", sessoes.bearerDeUsuarioNovo())
                 .contentType(ContentType.JSON)
                 .body(Map.of("assentoId", assentoDeOutraSala.id()))
                 .when().post("/sessoes/{id}/compras", sessao.id())
@@ -115,6 +118,7 @@ class CompraAprovadaTest extends CenarioDeCompra {
         prepararAssentoLivre();
 
         given()
+                .header("Authorization", sessoes.bearerDeUsuarioNovo())
                 .contentType(ContentType.JSON)
                 .body(Map.of())
                 .when().post("/sessoes/{id}/compras", sessao.id())
@@ -126,6 +130,7 @@ class CompraAprovadaTest extends CenarioDeCompra {
     @Test
     void consultaDeCompraInexistenteDevolve404() {
         given()
+                .header("Authorization", sessoes.bearerDeUsuarioNovo())
                 .when().get("/compras/{id}", 999_999)
                 .then()
                 .statusCode(404)
@@ -171,6 +176,7 @@ class CompraAprovadaTest extends CenarioDeCompra {
         prepararSessaoQueJaComecou();
 
         given()
+                .header("Authorization", sessoes.bearerDeUsuarioNovo())
                 .contentType(ContentType.JSON)
                 .body(Map.of("assentoId", assento.id()))
                 .when().post("/sessoes/{id}/compras", sessao.id())

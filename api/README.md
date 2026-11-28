@@ -77,8 +77,27 @@ cd adaptadores && ../mvnw quarkus:dev
 | `DELETE` | `/sessoes/{id}` | Remove uma sessão sem assentos ocupados                     | `204`   |
 | `GET`    | `/sessoes/{id}/assentos` | Lista os assentos da sala com a disponibilidade na sessão | `200` |
 | `POST`   | `/sessoes/{id}/assentos/{assentoId}` | Ocupa um assento na sessão             | `201`   |
+| `POST`   | `/sessoes/{id}/compras` 🔒 | Compra um assento da sessão (`assentoId` no corpo) | `201`/`202` |
+| `GET`    | `/compras/{id}` 🔒 | Consulta uma compra e o ingresso dela                     | `200`   |
+| `POST`   | `/auth/cadastro` | Cadastra um usuário (`nome`, `email`, `senha`)             | `201`   |
+| `POST`   | `/auth/login`   | Autentica com e-mail e senha e devolve o token              | `200`   |
+| `GET`    | `/auth/eu` 🔒   | Mostra o usuário dono do token                              | `200`   |
 
 `POST` responde com o cabeçalho `Location` apontando para o recurso criado. `PUT` recebe o mesmo corpo do `POST` e é idempotente.
+
+### Autenticação
+
+As rotas com 🔒 exigem login. O fluxo é:
+
+1. `POST /auth/cadastro` com `{"nome", "email", "senha"}`. A senha tem de 8 a 72 caracteres e é guardada só como hash bcrypt. O e-mail é guardado em minúsculas e é único.
+2. `POST /auth/login` com `{"email", "senha"}` devolve `{"token", "tipo": "Bearer", "expiraEm"}`. O token vale 1 hora (`bomfilme.auth.validade-token`).
+3. Nas rotas protegidas, mande o cabeçalho `Authorization: Bearer <token>`.
+
+Sem token, com token inválido ou expirado, ou com e-mail ou senha errados, a resposta é `401` em problem details, com `type` `urn:bomfilme:erro:nao-autenticado`. A mensagem é a mesma para e-mail desconhecido e para senha errada, para não revelar quem está cadastrado.
+
+As consultas continuam abertas. Hoje só a compra exige login; as permissões por papel (`USUARIO` e `ADMIN`) são da issue #17.
+
+O token é um JWT assinado com RS256. Em dev e nos testes, o Quarkus gera as chaves sozinho a cada subida. Em produção, as chaves vêm de arquivos PEM indicados por `BOMFILME_JWT_CHAVE_PRIVADA` e `BOMFILME_JWT_CHAVE_PUBLICA`. No `docker-compose`, `mise run up` gera esse par em `.chaves-jwt/` na primeira vez (ou rode `mise run gerar-chaves-jwt`); a pasta fica fora do Git.
 
 ## Respostas de erro
 

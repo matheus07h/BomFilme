@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import br.ufrn.bomfilme.Fixtures;
+import br.ufrn.bomfilme.Sessoes;
 import br.ufrn.bomfilme.aplicacao.ServicoDeCompras;
 import br.ufrn.bomfilme.dominio.Assento;
 import br.ufrn.bomfilme.dominio.Compra;
@@ -50,6 +51,9 @@ abstract class CenarioDeCompra {
     @Inject
     EntityManager banco;
 
+    @Inject
+    Sessoes sessoes;
+
     Sessao sessao;
     Assento assento;
 
@@ -67,6 +71,7 @@ abstract class CenarioDeCompra {
     ValidatableResponse comprarPelaRota() {
         prepararAssentoLivre();
         return given()
+                .header("Authorization", sessoes.bearerDeUsuarioNovo())
                 .contentType(ContentType.JSON)
                 .body(Map.of("assentoId", assento.id()))
                 .when().post("/sessoes/{id}/compras", sessao.id())

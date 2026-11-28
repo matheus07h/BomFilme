@@ -23,6 +23,16 @@ public final class Problemas {
                 "nao-encontrado", "Recurso não encontrado", detalhe);
     }
 
+    /** 401 com o cabeçalho que diz ao cliente qual esquema de autenticação usar (RFC 6750). */
+    public static Response naoAutenticado(String detalhe) {
+        int status = Response.Status.UNAUTHORIZED.getStatusCode();
+        return Response.status(status)
+                .type(Problema.MEDIA_TYPE)
+                .header("WWW-Authenticate", "Bearer")
+                .entity(new Problema(PREFIXO + "nao-autenticado", "Não autenticado", status, detalhe))
+                .build();
+    }
+
     public static Response conflito(String detalhe) {
         return resposta(Response.Status.CONFLICT.getStatusCode(),
                 "conflito", "Conflito com o estado atual", detalhe);

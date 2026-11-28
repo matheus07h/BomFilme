@@ -66,11 +66,19 @@ A recuperação roda a cada minuto, numa tarefa agendada do Quarkus (`Recuperaca
 
 Os testes em `api/adaptadores/src/test/java/br/ufrn/bomfilme/compras/` sobem o serviço Go em cada cenário (aprovação, recusa, demora e falha) e verificam, pelo caso de uso e pela rota HTTP, a compra, o ingresso e a reserva gravados no banco, inclusive depois da recuperação.
 
+## Autenticação
+
+Implementada em `ServicoDeAutenticacao` (issue #15). O usuário se cadastra e faz login com e-mail e senha, e a API devolve um JWT assinado com RS256 que vale 1 hora. A senha é guardada só como hash bcrypt. O token leva o id do usuário, o e-mail e o papel (`USUARIO` ou `ADMIN`), que é o que as permissões da issue #17 vão usar.
+
+As consultas são abertas; a compra exige login. Um token ausente, inválido ou expirado recebe `401` em problem details, como os outros erros da API.
+
+O hash e o token ficam atrás de portas do domínio (`CifradorDeSenhas` e `EmissorDeTokens`), implementadas no pacote `adaptadores.seguranca`. O caso de uso não conhece bcrypt nem JWT.
+
 ## Infraestrutura local
 
 O `mise.toml` fixa Java 25 e Go 1.27.1 e fornece uma interface única para build, testes, lint, execução e CI. O `docker-compose.yml` cria uma rede isolada automaticamente e sobe PostgreSQL, API e a imagem do serviço Go. A API aguarda o banco ficar saudável; o serviço Go aguarda a API aceitar conexões.
 
-As imagens usam build multiestágio. Maven e o compilador Go ficam apenas nos estágios de compilação. Os processos finais executam com usuários sem privilégios, sistema de arquivos somente leitura e permissão impedida de obter novos privilégios. Portas e credenciais locais podem ser alteradas pelas variáveis documentadas em `.env.example`; os valores padrão servem apenas ao desenvolvimento local.
+As imagens usam build multiestágio. Maven e o compilador Go ficam apenas nos estágios de compilação. Os processos finais executam com usuários sem privilégios, sistema de arquivos somente leitura e permissão impedida de obter novos privilégios. Portas e credenciais locais podem ser alteradas pelas variáveis documentadas em `.env.example`; os valores padrão servem apenas ao desenvolvimento local. As chaves que assinam os tokens ficam em `.chaves-jwt/`, fora do Git, e são geradas por `mise run up` na primeira vez.
 
 ## Verificações automatizadas
 
