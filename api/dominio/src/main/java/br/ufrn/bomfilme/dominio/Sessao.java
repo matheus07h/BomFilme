@@ -15,6 +15,11 @@ public record Sessao(Long id, Long salaId, Long filmeId,
         return new Sessao(null, salaId, filmeId, inicio, fim, null);
     }
 
+    /** A venda de ingressos fecha no início da sessão: a partir dele, nenhum ingresso novo. */
+    public boolean vendaEncerrada(OffsetDateTime agora) {
+        return !inicio.isAfter(agora);
+    }
+
     /** Duas sessões conflitam quando ocupam a mesma sala em intervalos que se tocam. */
     public boolean sobrepoe(OffsetDateTime outroInicio, OffsetDateTime outroFim) {
         return inicio.isBefore(outroFim) && fim.isAfter(outroInicio);
