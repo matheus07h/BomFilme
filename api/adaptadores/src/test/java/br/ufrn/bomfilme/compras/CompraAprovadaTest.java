@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -151,5 +152,42 @@ class CompraAprovadaTest extends CenarioDeCompra {
         assertStatusGravado(compra, StatusDaCompra.PENDENTE);
         assertSemIngresso(compra);
         assertAssentoReservado(compra);
+    }
+
+    @Test
+    void sessaoQueJaComecouNaoVendeIngresso() {
+        prepararSessaoQueJaComecou();
+
+        var erro = assertThrows(ErroDeDominio.RegraViolada.class,
+                () -> compras.comprar(sessao.id(), assento.id()));
+
+        assertEquals("a venda de ingressos da sessão " + sessao.id() + " encerrou no início dela",
+                erro.getMessage());
+        assertFalse(assentoOcupado(), "nada deveria ter sido reservado");
+    }
+
+    @Test
+    void rotaRecusaCompraDepoisDoInicioDaSessaoCom422() {
+        prepararSessaoQueJaComecou();
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(Map.of("assentoId", assento.id()))
+                .when().post("/sessoes/{id}/compras", sessao.id())
+                .then()
+                .statusCode(422)
+                .contentType("application/problem+json");
+    }
+
+    @Test
+    void recuperacaoNaoEmiteIngressoDepoisDoInicioDaSessao() {
+        Compra compra = compraPendenteEmSessaoQueJaComecou();
+
+        recuperarTodasAsPendentes();
+
+        // O serviço Go deste cenário aprovaria: a compra expira mesmo assim.
+        assertStatusGravado(compra, StatusDaCompra.EXPIRADA);
+        assertSemIngresso(compra);
+        assertAssentoLivre(compra);
     }
 }

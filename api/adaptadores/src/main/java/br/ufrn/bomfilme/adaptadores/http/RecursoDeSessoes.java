@@ -179,7 +179,8 @@ public class RecursoDeSessoes {
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(summary = "Compra um assento da sessão",
             description = """
-                    Reserva o assento e pede o pagamento ao serviço de pagamentos. Se for \
+                    A venda fecha no início da sessão. Reserva o assento e pede o pagamento \
+                    ao serviço de pagamentos. Se for \
                     aprovado, a compra volta CONFIRMADA com o ingresso; se for recusado, volta \
                     RECUSADA e o assento é liberado. Se o pagamento não responder a tempo, a \
                     compra volta PENDENTE, sem ingresso, com o assento reservado: depois de 10 \
@@ -195,6 +196,8 @@ public class RecursoDeSessoes {
     @APIResponse(responseCode = "404", description = "A sessão não existe, ou o assento não pertence à sala da sessão",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     @APIResponse(responseCode = "409", description = "O assento já está ocupado ou reservado nessa sessão",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "422", description = "A sessão já começou e a venda está encerrada",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     public Response comprar(
             @Parameter(description = "Id da sessão") @PathParam("id") long id,

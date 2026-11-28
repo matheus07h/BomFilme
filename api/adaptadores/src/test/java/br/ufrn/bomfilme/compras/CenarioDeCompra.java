@@ -82,6 +82,22 @@ abstract class CenarioDeCompra {
         return repositorio.reservar(sessao.id(), assento.id(), UUID.randomUUID(), 2_500);
     }
 
+    /** Assento livre numa sessão que começou há 5 minutos, com a venda já encerrada. */
+    void prepararSessaoQueJaComecou() {
+        Sala sala = dados.sala();
+        assento = dados.assento(sala, "C", 7);
+        sessao = dados.sessao(sala, dados.filme(), OffsetDateTime.now().minusMinutes(5));
+    }
+
+    /**
+     * Compra pendente numa sessão que já começou: é o que sobra quando o pagamento deu
+     * timeout pouco antes do início e a recuperação só roda depois dele.
+     */
+    Compra compraPendenteEmSessaoQueJaComecou() {
+        prepararSessaoQueJaComecou();
+        return repositorio.reservar(sessao.id(), assento.id(), UUID.randomUUID(), 2_500);
+    }
+
     /** Roda a recuperação como se o prazo de todas as compras já tivesse passado. */
     int recuperarTodasAsPendentes() {
         return compras.recuperarPendentesCriadasAntesDe(OffsetDateTime.now().plusMinutes(1));

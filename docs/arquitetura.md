@@ -52,12 +52,13 @@ dela.
 
 Implementado em `ServicoDeCompras` (issue #8) e exposto em `POST /sessoes/{id}/compras`, com `assentoId` no corpo:
 
-1. A API cria a compra `PENDENTE` e reserva o assento (estado `RESERVADO` em `assento_ocupado`, da issue #7) na mesma transação. A unicidade de (sessão, assento) no banco recusa uma segunda reserva do mesmo assento.
-2. A API chama o serviço Go com prazo de 1 segundo, fora de qualquer transação.
-3. Uma aprovação muda a compra para `CONFIRMADA`, confirma a reserva e emite o ingresso, na mesma transação. A troca de status é condicional, então uma compra nunca recebe dois ingressos.
-4. Uma recusa muda a compra para `RECUSADA`, libera a reserva e não emite ingresso.
-5. Timeout ou falha de comunicação deixam a compra `PENDENTE`, com a reserva em `RESERVADO` e sem ingresso. Sem resposta não sabemos se houve cobrança, então a compra não é confirmada nem liberada na hora.
-6. Uma compra pendente há mais de 10 minutos é recuperada: a API pede o pagamento de novo ao serviço Go. Aprovação confirma e emite o ingresso; recusa libera o assento; sem resposta outra vez, a compra vira `EXPIRADA` e o assento é liberado. Assim nenhum assento fica preso sem prazo, e nenhuma compra é confirmada sem aprovação.
+1. A venda fecha no início da sessão. Depois dele, a compra é recusada com `422` antes de reservar qualquer coisa.
+2. A API cria a compra `PENDENTE` e reserva o assento (estado `RESERVADO` em `assento_ocupado`, da issue #7) na mesma transação. A unicidade de (sessão, assento) no banco recusa uma segunda reserva do mesmo assento.
+3. A API chama o serviço Go com prazo de 1 segundo, fora de qualquer transação.
+4. Uma aprovação muda a compra para `CONFIRMADA`, confirma a reserva e emite o ingresso, na mesma transação. A troca de status é condicional, então uma compra nunca recebe dois ingressos.
+5. Uma recusa muda a compra para `RECUSADA`, libera a reserva e não emite ingresso.
+6. Timeout ou falha de comunicação deixam a compra `PENDENTE`, com a reserva em `RESERVADO` e sem ingresso. Sem resposta não sabemos se houve cobrança, então a compra não é confirmada nem liberada na hora.
+7. Uma compra pendente há mais de 10 minutos é recuperada. Se a sessão já começou, a compra vira `EXPIRADA` e o assento é liberado, sem nova tentativa de pagamento. Senão, a API pede o pagamento de novo ao serviço Go. Aprovação confirma e emite o ingresso; recusa libera o assento; sem resposta outra vez, a compra vira `EXPIRADA` e o assento é liberado. Assim nenhum assento fica preso sem prazo, e nenhuma compra é confirmada sem aprovação.
 
 A rota responde `201` quando o pagamento foi decidido (`CONFIRMADA` com o ingresso, ou `RECUSADA` sem ingresso) e `202` quando a compra ficou `PENDENTE`. Nos dois casos, o cabeçalho `Location` aponta para `GET /compras/{id}`, onde o cliente acompanha a compra.
 

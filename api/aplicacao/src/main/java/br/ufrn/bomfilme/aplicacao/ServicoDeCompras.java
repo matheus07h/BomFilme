@@ -51,6 +51,9 @@ public class ServicoDeCompras {
     /**
      * Reserva o assento, pede o pagamento e devolve a compra no estado em que ficou.
      *
+     * <p>A venda fecha no início da sessão: depois dele, a compra é recusada com
+     * {@link ErroDeDominio.RegraViolada} antes de reservar qualquer coisa.
+     *
      * <ul>
      *   <li>Aprovação: a compra e a reserva são confirmadas e o ingresso é emitido.</li>
      *   <li>Recusa: a compra é recusada, a reserva é liberada e não há ingresso.</li>
@@ -63,6 +66,10 @@ public class ServicoDeCompras {
     public Compra comprar(long sessaoId, long assentoId) {
         Sessao sessao = sessoes.porId(sessaoId)
                 .orElseThrow(() -> ErroDeDominio.NaoEncontrado.de("sessão", sessaoId));
+        if (sessao.vendaEncerrada(OffsetDateTime.now())) {
+            throw new ErroDeDominio.RegraViolada(
+                    "a venda de ingressos da sessão " + sessaoId + " encerrou no início dela");
+        }
         Assento assento = assentos.porId(assentoId)
                 .filter(candidato -> candidato.salaId().equals(sessao.salaId()))
                 .orElseThrow(() -> new ErroDeDominio.NaoEncontrado(
@@ -91,7 +98,8 @@ public class ServicoDeCompras {
     /**
      * Decide as compras que ficaram pendentes e foram criadas antes de {@code limite}.
      *
-     * <p>Para cada uma, pede o pagamento de novo ao serviço Go, que identifica a compra
+     * <p>Se a sessão já começou, a venda está fechada e a compra expira sem nova tentativa
+     * de pagamento. Senão, pede o pagamento de novo ao serviço Go, que identifica a compra
      * pelo id. Aprovação confirma e emite o ingresso; recusa libera o assento; sem
      * resposta outra vez, a compra expira e o assento é liberado. Assim nenhum assento
      * fica preso para sempre, e nenhuma compra é confirmada sem uma aprovação.
@@ -116,6 +124,16 @@ public class ServicoDeCompras {
     }
 
     private boolean recuperar(Compra compra) {
+        // Depois do início da sessão a venda está fechada: a compra expira sem pedir o
+        // pagamento de novo, para não cobrar por um ingresso que não seria emitido.
+        boolean vendaEncerrada = sessoes.porId(compra.sessaoId())
+                .map(sessao -> sessao.vendaEncerrada(OffsetDateTime.now()))
+                .orElse(true);
+        if (vendaEncerrada) {
+            LOG.log(Level.INFO, "compra {0} expirou: a venda da sessão já encerrou", compra.id());
+            return compras.expirar(compra.id());
+        }
+
         ProcessadorDePagamentos.Resultado resultado;
         try {
             resultado = pagamentos.processar(compra.id(), compra.valorCentavos());
