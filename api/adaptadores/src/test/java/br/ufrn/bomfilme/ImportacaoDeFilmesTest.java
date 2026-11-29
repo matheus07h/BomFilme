@@ -179,4 +179,35 @@ class ImportacaoDeFilmesTest {
                 .then().statusCode(200)
                 .body("nome", hasItem(nomeDoGenero));
     }
+
+    @Test
+    void reimportarEExcluirFilmeInvalidamODetalheEmCache() {
+        long tmdbId = tmdbIdUnico();
+        when(clienteTMDB.buscarPorId(eq(tmdbId), isNull()))
+                .thenReturn(
+                        filme(tmdbId, "Título original", "Sinopse", List.of(), null),
+                        filme(tmdbId, "Título atualizado", "Sinopse", List.of(), null));
+
+        int id = given().when().post("/filmes/importar-basico/{t}", tmdbId)
+                .then().statusCode(200)
+                .extract().path("id");
+
+        given().when().get("/filmes/{id}", id)
+                .then().statusCode(200)
+                .body("titulo", is("Título original"));
+
+        given().when().post("/filmes/importar-basico/{t}", tmdbId)
+                .then().statusCode(200)
+                .body("id", is(id));
+
+        given().when().get("/filmes/{id}", id)
+                .then().statusCode(200)
+                .body("titulo", is("Título atualizado"));
+
+        given().when().delete("/filmes/{id}", id)
+                .then().statusCode(204);
+
+        given().when().get("/filmes/{id}", id)
+                .then().statusCode(404);
+    }
 }
