@@ -70,7 +70,7 @@ Os testes em `api/adaptadores/src/test/java/br/ufrn/bomfilme/compras/` sobem o s
 
 Implementada em `ServicoDeAutenticacao` (issue #15). O usuário se cadastra e faz login com e-mail e senha, e a API devolve um JWT assinado com RS256 que vale 1 hora. A senha é guardada só como hash bcrypt. O token leva o id do usuário, o e-mail e o papel (`USUARIO` ou `ADMIN`), que é o que as permissões da issue #17 vão usar.
 
-As consultas são abertas; a compra exige login. Um token ausente, inválido ou expirado recebe `401` em problem details, como os outros erros da API.
+As consultas são abertas; a compra exige login e guarda o usuário que comprou, e só ele consulta a compra e o ingresso. Ocupar um assento sem compra é restrito a `ADMIN`. Um token ausente, inválido ou expirado recebe `401`, e um papel sem permissão recebe `403`, ambos em problem details como os outros erros da API.
 
 O hash e o token ficam atrás de portas do domínio (`CifradorDeSenhas` e `EmissorDeTokens`), implementadas no pacote `adaptadores.seguranca`. O caso de uso não conhece bcrypt nem JWT.
 

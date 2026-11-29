@@ -9,6 +9,7 @@ import br.ufrn.bomfilme.dominio.TokenDeAcesso;
 import br.ufrn.bomfilme.dominio.Usuario;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -34,7 +35,14 @@ public class ServicoDeAutenticacao {
      */
     private volatile String hashDeReferencia;
 
+    /** O bcrypt ignora o que passa de 72 bytes: uma senha maior seria cortada sem aviso. */
+    static final int LIMITE_DA_SENHA_EM_BYTES = 72;
+
     public Usuario cadastrar(String nome, String email, String senha) {
+        if (senha.getBytes(StandardCharsets.UTF_8).length > LIMITE_DA_SENHA_EM_BYTES) {
+            throw new ErroDeDominio.RegraViolada(
+                    "a senha deve ter no máximo 72 bytes; letras acentuadas contam como 2");
+        }
         String emailNormalizado = normalizar(email);
         if (usuarios.credencialPorEmail(emailNormalizado).isPresent()) {
             throw new ErroDeDominio.Conflito("já existe um usuário com esse e-mail");

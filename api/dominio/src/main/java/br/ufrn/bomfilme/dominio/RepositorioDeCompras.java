@@ -13,7 +13,7 @@ public interface RepositorioDeCompras {
      * <p>Se o assento já estiver ocupado, a unicidade de (sessão, assento) no banco recusa
      * a reserva com {@link ErroDeDominio.Conflito} e nenhuma compra é criada.
      */
-    Compra reservar(long sessaoId, long assentoId, UUID reservaId, long valorCentavos);
+    Compra reservar(long usuarioId, long sessaoId, long assentoId, UUID reservaId, long valorCentavos);
 
     Optional<Compra> porId(long id);
 

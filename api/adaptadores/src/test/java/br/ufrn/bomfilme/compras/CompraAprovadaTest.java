@@ -57,7 +57,7 @@ class CompraAprovadaTest extends CenarioDeCompra {
         comprarAssentoLivre();
 
         var erro = assertThrows(ErroDeDominio.Conflito.class,
-                () -> compras.comprar(sessao.id(), assento.id()));
+                () -> compras.comprar(comprador.id(), sessao.id(), assento.id()));
         assertEquals("assento " + assento.id() + " já está ocupado nesta sessão", erro.getMessage());
     }
 
@@ -75,7 +75,7 @@ class CompraAprovadaTest extends CenarioDeCompra {
                 .extract().path("id");
 
         given()
-                .header("Authorization", sessoes.bearerDeUsuarioNovo())
+                .header("Authorization", comprador.bearer())
                 .when().get("/compras/{id}", compraId)
                 .then()
                 .statusCode(200)
@@ -164,7 +164,7 @@ class CompraAprovadaTest extends CenarioDeCompra {
         prepararSessaoQueJaComecou();
 
         var erro = assertThrows(ErroDeDominio.RegraViolada.class,
-                () -> compras.comprar(sessao.id(), assento.id()));
+                () -> compras.comprar(comprador.id(), sessao.id(), assento.id()));
 
         assertEquals("a venda de ingressos da sessão " + sessao.id() + " encerrou no início dela",
                 erro.getMessage());
@@ -195,5 +195,33 @@ class CompraAprovadaTest extends CenarioDeCompra {
         assertStatusGravado(compra, StatusDaCompra.EXPIRADA);
         assertSemIngresso(compra);
         assertAssentoLivre(compra);
+    }
+
+    @Test
+    void compraGuardaQuemComprou() {
+        Compra compra = comprarAssentoLivre();
+
+        assertEquals(comprador.id(), compras.porId(compra.id()).usuarioId());
+    }
+
+    @Test
+    void soOTitularConsultaACompra() {
+        int compraId = comprarPelaRota().statusCode(201).extract().path("id");
+
+        given()
+                .header("Authorization", comprador.bearer())
+                .when().get("/compras/{id}", compraId)
+                .then()
+                .statusCode(200)
+                .body("ingresso.codigo", notNullValue());
+
+        // Outra conta recebe a mesma resposta de uma compra que não existe.
+        given()
+                .header("Authorization", sessoes.bearerDeUsuarioNovo())
+                .when().get("/compras/{id}", compraId)
+                .then()
+                .statusCode(404)
+                .contentType("application/problem+json")
+                .body("detail", is("compra " + compraId + " não encontrada"));
     }
 }

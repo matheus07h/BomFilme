@@ -15,3 +15,10 @@ create table if not exists usuario (
     constraint usuario_email_normalizado check (email = lower(btrim(email))),
     constraint usuario_papel_valido check (papel in ('USUARIO', 'ADMIN'))
 );
+
+-- Cada compra pertence a quem comprou: só o titular consulta a compra e o ingresso.
+-- A coluna aceita nulo só por causa das compras gravadas antes da autenticação existir;
+-- toda compra nova grava o usuário do token.
+alter table compra add column if not exists usuario_id bigint references usuario (id);
+
+create index if not exists compra_usuario_id_idx on compra (usuario_id);

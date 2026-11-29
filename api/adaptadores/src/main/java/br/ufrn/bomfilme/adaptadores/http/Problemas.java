@@ -33,6 +33,11 @@ public final class Problemas {
                 .build();
     }
 
+    public static Response proibido(String detalhe) {
+        return resposta(Response.Status.FORBIDDEN.getStatusCode(),
+                "proibido", "Acesso proibido", detalhe);
+    }
+
     public static Response conflito(String detalhe) {
         return resposta(Response.Status.CONFLICT.getStatusCode(),
                 "conflito", "Conflito com o estado atual", detalhe);

@@ -174,6 +174,27 @@ class AutenticacaoTest {
                 .then();
     }
 
+    @Test
+    void senhaAcimaDe72BytesEhRecusadaMesmoComMenosDe72Caracteres() {
+        String senha = "ã".repeat(40);   // 40 caracteres, 80 bytes em UTF-8
+
+        cadastrar("Ana", sessoes.emailNovo(), senha)
+                .statusCode(400)
+                .contentType(PROBLEMA)
+                .body("violacoes", org.hamcrest.Matchers.hasItem(
+                        org.hamcrest.Matchers.containsString("72 bytes")));
+    }
+
+    @Test
+    void senhaAcentuadaDentroDos72BytesFunciona() {
+        String email = sessoes.emailNovo();
+        String senha = "ã".repeat(36);   // exatamente 72 bytes
+
+        cadastrar("Ana", email, senha).statusCode(201);
+        entrar(email, senha).statusCode(200);
+        entrar(email, "ã".repeat(35)).statusCode(401);
+    }
+
     private io.restassured.response.ValidatableResponse entrar(String email, String senha) {
         return given()
                 .contentType(ContentType.JSON)

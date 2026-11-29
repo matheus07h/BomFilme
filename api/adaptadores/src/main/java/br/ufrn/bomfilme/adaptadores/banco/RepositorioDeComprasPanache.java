@@ -33,10 +33,11 @@ class RepositorioDeComprasPanache implements RepositorioDeCompras, PanacheReposi
      */
     @Override
     @Transactional
-    public Compra reservar(long sessaoId, long assentoId, UUID reservaId, long valorCentavos) {
+    public Compra reservar(long usuarioId, long sessaoId, long assentoId, UUID reservaId, long valorCentavos) {
         assentos.reservar(sessaoId, assentoId, reservaId);
         var em = getEntityManager();
         CompraEntidade compra = new CompraEntidade(
+                usuarioId,
                 em.getReference(SessaoEntidade.class, sessaoId),
                 em.getReference(AssentoEntidade.class, assentoId),
                 reservaId, valorCentavos);

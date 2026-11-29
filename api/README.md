@@ -76,9 +76,9 @@ cd adaptadores && ../mvnw quarkus:dev
 | `PUT`    | `/sessoes/{id}` | Substitui a sala, o filme ou o início de uma sessão         | `200`   |
 | `DELETE` | `/sessoes/{id}` | Remove uma sessão sem assentos ocupados                     | `204`   |
 | `GET`    | `/sessoes/{id}/assentos` | Lista os assentos da sala com a disponibilidade na sessão | `200` |
-| `POST`   | `/sessoes/{id}/assentos/{assentoId}` | Ocupa um assento na sessão             | `201`   |
+| `POST`   | `/sessoes/{id}/assentos/{assentoId}` 🔒 | Ocupa um assento sem compra (só `ADMIN`) | `201`   |
 | `POST`   | `/sessoes/{id}/compras` 🔒 | Compra um assento da sessão (`assentoId` no corpo) | `201`/`202` |
-| `GET`    | `/compras/{id}` 🔒 | Consulta uma compra e o ingresso dela                     | `200`   |
+| `GET`    | `/compras/{id}` 🔒 | Consulta uma compra e o ingresso dela (só o titular)      | `200`   |
 | `POST`   | `/auth/cadastro` | Cadastra um usuário (`nome`, `email`, `senha`)             | `201`   |
 | `POST`   | `/auth/login`   | Autentica com e-mail e senha e devolve o token              | `200`   |
 | `GET`    | `/auth/eu` 🔒   | Mostra o usuário dono do token                              | `200`   |
@@ -95,7 +95,9 @@ As rotas com 🔒 exigem login. O fluxo é:
 
 Sem token, com token inválido ou expirado, ou com e-mail ou senha errados, a resposta é `401` em problem details, com `type` `urn:bomfilme:erro:nao-autenticado`. A mensagem é a mesma para e-mail desconhecido e para senha errada, para não revelar quem está cadastrado.
 
-As consultas continuam abertas. Hoje só a compra exige login; as permissões por papel (`USUARIO` e `ADMIN`) são da issue #17.
+As consultas continuam abertas. A compra exige login e fica gravada no nome de quem comprou: só o titular consulta `GET /compras/{id}`, e a compra de outra pessoa responde `404`, como se não existisse. Ocupar um assento direto, sem compra, é só para `ADMIN`; um usuário comum recebe `403`. O resto das permissões por papel é da issue #17.
+
+A senha tem no máximo 72 **bytes** em UTF-8, o limite do bcrypt: uma letra acentuada conta como 2.
 
 O token é um JWT assinado com RS256. Em dev e nos testes, o Quarkus gera as chaves sozinho a cada subida. Em produção, as chaves vêm de arquivos PEM indicados por `BOMFILME_JWT_CHAVE_PRIVADA` e `BOMFILME_JWT_CHAVE_PUBLICA`. No `docker-compose`, `mise run up` gera esse par em `.chaves-jwt/` na primeira vez (ou rode `mise run gerar-chaves-jwt`); a pasta fica fora do Git.
 
