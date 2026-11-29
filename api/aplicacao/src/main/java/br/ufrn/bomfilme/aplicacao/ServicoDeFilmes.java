@@ -18,6 +18,7 @@ import br.ufrn.bomfilme.dominio.ResultadoSincronizacao;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
+import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -55,6 +56,10 @@ public class ServicoDeFilmes {
 
     public Pagina<Filme> listar(FiltroDeFilmes filtro, int pagina, int tamanho) {
         return filmes.listar(filtro, pagina, tamanho);
+    }
+
+    public Pagina<Filme> listarEmCartaz(Long cinemaId, int pagina, int tamanho) {
+        return filmes.listarEmCartaz(cinemaId, OffsetDateTime.now(), pagina, tamanho);
     }
 
     /** A FK de {@code sessao.filme_id} bloqueia a exclusão de filme com sessões vinculadas. */

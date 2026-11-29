@@ -12,6 +12,7 @@ import io.quarkus.panache.common.Page;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
+import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -74,6 +75,22 @@ class RepositorioDeFilmesPanache implements RepositorioDeFilmes, PanacheReposito
         return Pagina.de(
                 consulta.list().stream().map(FilmeEntidade::paraDominio).toList(),
                 pagina, tamanho, consulta.count());
+    }
+
+    @Override
+    public Pagina<Filme> listarEmCartaz(Long cinemaId, OffsetDateTime agora, int pagina, int tamanho) {
+        StringBuilder hql = new StringBuilder("from FilmeEntidade f where exists (")
+                .append("select 1 from SessaoEntidade s where s.filmeId = f.id and s.inicio > :agora");
+        Map<String, Object> parametros = new HashMap<>();
+        parametros.put("agora", agora);
+
+        if (cinemaId != null) {
+            hql.append(" and s.sala.cinema.id = :cinemaId");
+            parametros.put("cinemaId", cinemaId);
+        }
+        hql.append(") order by f.popularidade desc nulls last, f.titulo asc, f.id asc");
+
+        return Paginas.de(find(hql.toString(), parametros), pagina, tamanho, FilmeEntidade::paraDominio);
     }
 
     @Override

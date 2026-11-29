@@ -9,6 +9,7 @@ import jakarta.inject.Inject;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.DefaultValue;
@@ -104,6 +105,31 @@ public class RecursoDeFilme {
             @Max(value = Paginacao.TAMANHO_MAXIMO, message = "tamanho deve ser menor ou igual a 100") int tamanho) {
         return servico.listar(new FiltroDeFilmes(titulo, generoId, ano, ordenarPor, direcao), pagina, tamanho)
                 .mapear(FilmeResumoResponse::de);
+    }
+
+    @GET
+    @Path("/em-cartaz")
+    @Operation(summary = "Lista os filmes em cartaz",
+            description = """
+                    Um filme está em cartaz quando tem pelo menos uma sessão que começa depois do \
+                    momento da consulta. Com `cinemaId`, só contam as sessões desse cinema. Cada filme \
+                    aparece uma vez, do mais popular para o menos popular.""")
+    @APIResponse(responseCode = "200", description = "Página de filmes em cartaz, vazia quando não há nenhum",
+            content = @Content(schema = @Schema(implementation = Pagina.class)))
+    @APIResponse(responseCode = "400", description = "Parâmetros de paginação ou filtro inválidos",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    public Pagina<FilmeResumoResponse> listarEmCartaz(
+            @Parameter(description = "Considera só as sessões deste cinema")
+            @QueryParam("cinemaId")
+            @Positive(message = "cinemaId deve ser positivo") Long cinemaId,
+            @Parameter(description = "Índice da página, começando em zero")
+            @QueryParam("pagina") @DefaultValue("0")
+            @Min(value = 0, message = "pagina deve ser maior ou igual a zero") int pagina,
+            @Parameter(description = "Quantidade de filmes por página, entre 1 e 100")
+            @QueryParam("tamanho") @DefaultValue("20")
+            @Min(value = 1, message = "tamanho deve ser maior ou igual a um")
+            @Max(value = Paginacao.TAMANHO_MAXIMO, message = "tamanho deve ser menor ou igual a 100") int tamanho) {
+        return servico.listarEmCartaz(cinemaId, pagina, tamanho).mapear(FilmeResumoResponse::de);
     }
 
     @POST
