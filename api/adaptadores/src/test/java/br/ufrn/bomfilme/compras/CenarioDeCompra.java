@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import br.ufrn.bomfilme.Fixtures;
+import br.ufrn.bomfilme.Sessoes;
 import br.ufrn.bomfilme.aplicacao.ServicoDeCompras;
 import br.ufrn.bomfilme.dominio.Assento;
 import br.ufrn.bomfilme.dominio.Compra;
@@ -50,10 +51,17 @@ abstract class CenarioDeCompra {
     @Inject
     EntityManager banco;
 
+    @Inject
+    Sessoes sessoes;
+
     Sessao sessao;
     Assento assento;
 
+    /** Quem compra nos testes. É criado junto com o assento. */
+    Sessoes.Conta comprador;
+
     void prepararAssentoLivre() {
+        comprador = sessoes.contaNova();
         Sala sala = dados.sala();
         assento = dados.assento(sala, "C", 7);
         sessao = dados.sessao(sala);
@@ -61,12 +69,13 @@ abstract class CenarioDeCompra {
 
     Compra comprarAssentoLivre() {
         prepararAssentoLivre();
-        return compras.comprar(sessao.id(), assento.id());
+        return compras.comprar(comprador.id(), sessao.id(), assento.id());
     }
 
     ValidatableResponse comprarPelaRota() {
         prepararAssentoLivre();
         return given()
+                .header("Authorization", comprador.bearer())
                 .contentType(ContentType.JSON)
                 .body(Map.of("assentoId", assento.id()))
                 .when().post("/sessoes/{id}/compras", sessao.id())
@@ -79,11 +88,12 @@ abstract class CenarioDeCompra {
      */
     Compra compraPendente() {
         prepararAssentoLivre();
-        return repositorio.reservar(sessao.id(), assento.id(), UUID.randomUUID(), 2_500);
+        return repositorio.reservar(comprador.id(), sessao.id(), assento.id(), UUID.randomUUID(), 2_500);
     }
 
     /** Assento livre numa sessão que começou há 5 minutos, com a venda já encerrada. */
     void prepararSessaoQueJaComecou() {
+        comprador = sessoes.contaNova();
         Sala sala = dados.sala();
         assento = dados.assento(sala, "C", 7);
         sessao = dados.sessao(sala, dados.filme(), OffsetDateTime.now().minusMinutes(5));
@@ -95,7 +105,7 @@ abstract class CenarioDeCompra {
      */
     Compra compraPendenteEmSessaoQueJaComecou() {
         prepararSessaoQueJaComecou();
-        return repositorio.reservar(sessao.id(), assento.id(), UUID.randomUUID(), 2_500);
+        return repositorio.reservar(comprador.id(), sessao.id(), assento.id(), UUID.randomUUID(), 2_500);
     }
 
     /** Roda a recuperação como se o prazo de todas as compras já tivesse passado. */

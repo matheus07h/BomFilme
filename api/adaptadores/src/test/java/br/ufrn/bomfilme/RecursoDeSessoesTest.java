@@ -19,6 +19,9 @@ class RecursoDeSessoesTest {
     @Inject
     Fixtures dados;
 
+    @Inject
+    Sessoes sessoes;
+
     @Test
     void listaAssentosComDisponibilidadeDaSessao() {
         Sala sala = dados.sala();
@@ -69,6 +72,7 @@ class RecursoDeSessoesTest {
         Sessao sessao = dados.sessao(sala);
 
         given()
+                .header("Authorization", sessoes.bearerDeAdmin())
                 .when().post("/sessoes/{id}/assentos/{assentoId}", sessao.id(), assento.id())
                 .then().statusCode(201);
 
@@ -87,6 +91,7 @@ class RecursoDeSessoesTest {
         dados.ocupar(sessao, assento);
 
         given()
+                .header("Authorization", sessoes.bearerDeAdmin())
                 .when().post("/sessoes/{id}/assentos/{assentoId}", sessao.id(), assento.id())
                 .then()
                 .statusCode(409)
@@ -102,9 +107,43 @@ class RecursoDeSessoesTest {
         Assento assentoDeOutraSala = dados.assento(outraSala, "D", 1);
 
         given()
+                .header("Authorization", sessoes.bearerDeAdmin())
                 .when().post("/sessoes/{id}/assentos/{assentoId}", sessao.id(), assentoDeOutraSala.id())
                 .then()
                 .statusCode(404)
                 .body("detail", notNullValue());
+    }
+
+    @Test
+    void ocuparAssentoDiretoExigeLogin() {
+        Sala sala = dados.sala();
+        Assento assento = dados.assento(sala, "E", 1);
+        Sessao sessao = dados.sessao(sala);
+
+        given()
+                .when().post("/sessoes/{id}/assentos/{assentoId}", sessao.id(), assento.id())
+                .then()
+                .statusCode(401)
+                .contentType("application/problem+json");
+    }
+
+    @Test
+    void usuarioComumNaoOcupaAssentoDireto() {
+        Sala sala = dados.sala();
+        Assento assento = dados.assento(sala, "E", 2);
+        Sessao sessao = dados.sessao(sala);
+
+        given()
+                .header("Authorization", sessoes.bearerDeUsuarioNovo())
+                .when().post("/sessoes/{id}/assentos/{assentoId}", sessao.id(), assento.id())
+                .then()
+                .statusCode(403)
+                .contentType("application/problem+json")
+                .body("type", is("urn:bomfilme:erro:proibido"));
+
+        given()
+                .when().get("/sessoes/{id}/assentos", sessao.id())
+                .then()
+                .body("find { it.id == " + assento.id() + " }.disponivel", is(true));
     }
 }

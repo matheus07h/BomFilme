@@ -33,6 +33,10 @@ class CompraEntidade {
     @JoinColumn(name = "assento_id", nullable = false)
     AssentoEntidade assento;
 
+    /** Titular da compra. Nulo só nas compras gravadas antes da autenticação existir. */
+    @Column(name = "usuario_id", updatable = false)
+    Long usuarioId;
+
     @Column(name = "reserva_id", nullable = false, updatable = false)
     UUID reservaId;
 
@@ -50,7 +54,9 @@ class CompraEntidade {
     CompraEntidade() {
     }
 
-    CompraEntidade(SessaoEntidade sessao, AssentoEntidade assento, UUID reservaId, long valorCentavos) {
+    CompraEntidade(long usuarioId, SessaoEntidade sessao, AssentoEntidade assento, UUID reservaId,
+                   long valorCentavos) {
+        this.usuarioId = usuarioId;
         this.sessao = sessao;
         this.assento = assento;
         this.reservaId = reservaId;
@@ -59,6 +65,6 @@ class CompraEntidade {
     }
 
     Compra paraDominio() {
-        return new Compra(id, sessao.id, assento.id, reservaId, valorCentavos, status, criadoEm);
+        return new Compra(id, usuarioId, sessao.id, assento.id, reservaId, valorCentavos, status, criadoEm);
     }
 }

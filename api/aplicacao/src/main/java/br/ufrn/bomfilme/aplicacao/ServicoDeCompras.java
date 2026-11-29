@@ -63,7 +63,7 @@ public class ServicoDeCompras {
      *       {@link #recuperarPendentesCriadasAntesDe}.</li>
      * </ul>
      */
-    public Compra comprar(long sessaoId, long assentoId) {
+    public Compra comprar(long usuarioId, long sessaoId, long assentoId) {
         Sessao sessao = sessoes.porId(sessaoId)
                 .orElseThrow(() -> ErroDeDominio.NaoEncontrado.de("sessão", sessaoId));
         if (sessao.vendaEncerrada(OffsetDateTime.now())) {
@@ -81,7 +81,7 @@ public class ServicoDeCompras {
                     "assento " + assentoId + " já está ocupado nesta sessão");
         }
         Compra compra = compras.reservar(
-                sessao.id(), assento.id(), UUID.randomUUID(), PRECO_DO_INGRESSO_CENTAVOS);
+                usuarioId, sessao.id(), assento.id(), UUID.randomUUID(), PRECO_DO_INGRESSO_CENTAVOS);
 
         ProcessadorDePagamentos.Resultado resultado;
         try {
@@ -152,9 +152,22 @@ public class ServicoDeCompras {
         };
     }
 
+    /**
+     * A compra, só se ela for do usuário. A de outra pessoa responde como inexistente, para
+     * não revelar quais ids de compra existem.
+     */
+    public Compra doUsuario(long compraId, long usuarioId) {
+        return compras.porId(compraId)
+                .filter(compra -> compra.pertenceA(usuarioId))
+                .orElseThrow(() -> compraNaoEncontrada(compraId));
+    }
+
     public Compra porId(long id) {
-        return compras.porId(id).orElseThrow(() -> new ErroDeDominio.NaoEncontrado(
-                "compra " + id + " não encontrada"));
+        return compras.porId(id).orElseThrow(() -> compraNaoEncontrada(id));
+    }
+
+    private static ErroDeDominio.NaoEncontrado compraNaoEncontrada(long id) {
+        return new ErroDeDominio.NaoEncontrado("compra " + id + " não encontrada");
     }
 
     public Optional<Ingresso> ingressoDaCompra(long compraId) {

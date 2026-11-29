@@ -38,7 +38,7 @@ class CompraComTimeoutTest extends CenarioDeCompra {
         comprarAssentoLivre();
 
         assertThrows(ErroDeDominio.Conflito.class,
-                () -> compras.comprar(sessao.id(), assento.id()));
+                () -> compras.comprar(comprador.id(), sessao.id(), assento.id()));
     }
 
     @Test
@@ -66,7 +66,7 @@ class CompraComTimeoutTest extends CenarioDeCompra {
         Compra expirada = comprarAssentoLivre();
         recuperarTodasAsPendentes();
 
-        Compra nova = compras.comprar(sessao.id(), assento.id());
+        Compra nova = compras.comprar(comprador.id(), sessao.id(), assento.id());
 
         assertStatusGravado(expirada, StatusDaCompra.EXPIRADA);
         assertEquals(StatusDaCompra.PENDENTE, nova.status());

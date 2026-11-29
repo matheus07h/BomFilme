@@ -20,6 +20,7 @@ public class MapeadorDeErroDeDominio implements ExceptionMapper<ErroDeDominio> {
             case ErroDeDominio.NaoEncontrado e -> Problemas.naoEncontrado(e.getMessage());
             case ErroDeDominio.Conflito e -> Problemas.conflito(e.getMessage());
             case ErroDeDominio.RegraViolada e -> Problemas.naoProcessavel(e.getMessage());
+            case ErroDeDominio.CredenciaisInvalidas e -> Problemas.naoAutenticado(e.getMessage());
             case ErroDeDominio.ServicoExternoIndisponivel e -> Problemas.servicoIndisponivel(e.getMessage());
             case ErroDeDominio.FalhaInesperada e -> Problemas.erroInterno(e.getMessage());
         };

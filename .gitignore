@@ -32,3 +32,6 @@ coverage.html
 
 # Código Go gerado pelo Buf
 /services/gen/
+
+# Chaves do JWT do ambiente local (mise run gerar-chaves-jwt)
+/.chaves-jwt/
