@@ -30,7 +30,7 @@ import java.util.concurrent.atomic.AtomicLong;
 @ApplicationScoped
 public class Fixtures {
 
-    private static final AtomicLong PROXIMO_TMDB_ID = new AtomicLong(1_000_000);
+    private static final AtomicLong PROXIMO_TMDB_ID = new AtomicLong(System.currentTimeMillis() * 1_000);
 
     @Inject
     RepositorioDeRedes redes;
@@ -88,10 +88,18 @@ public class Fixtures {
     }
 
     public Filme filme(Integer duracaoMinutos) {
+        return filme(duracaoMinutos, 10.0);
+    }
+
+    public Filme filmeComPopularidade(Double popularidade) {
+        return filme(120, popularidade);
+    }
+
+    private Filme filme(Integer duracaoMinutos, Double popularidade) {
         String titulo = nomeUnico("Filme");
         return filmes.salvar(new Filme(
                 null, proximoTmdbId(), titulo, titulo, "Sinopse de teste", "/poster.jpg",
-                duracaoMinutos, LocalDate.of(2020, 1, 1), 7.0, null, 10.0,
+                duracaoMinutos, LocalDate.of(2020, 1, 1), 7.0, null, popularidade,
                 List.of(), List.of(), List.of()));
     }
 
