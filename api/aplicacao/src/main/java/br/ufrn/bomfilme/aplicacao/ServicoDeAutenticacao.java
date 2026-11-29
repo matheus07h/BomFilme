@@ -4,6 +4,7 @@ import br.ufrn.bomfilme.dominio.CifradorDeSenhas;
 import br.ufrn.bomfilme.dominio.CredencialDoUsuario;
 import br.ufrn.bomfilme.dominio.EmissorDeTokens;
 import br.ufrn.bomfilme.dominio.ErroDeDominio;
+import br.ufrn.bomfilme.dominio.Papel;
 import br.ufrn.bomfilme.dominio.RepositorioDeUsuarios;
 import br.ufrn.bomfilme.dominio.TokenDeAcesso;
 import br.ufrn.bomfilme.dominio.Usuario;
@@ -61,6 +62,16 @@ public class ServicoDeAutenticacao {
             throw new ErroDeDominio.CredenciaisInvalidas();
         }
         return tokens.emitir(credencial.get().usuario());
+    }
+
+    /**
+     * Dá o papel {@link Papel#ADMIN} ao usuário com esse e-mail, que precisa já ter se
+     * cadastrado. O papel vai no token, então vale a partir do próximo login.
+     *
+     * @return falso se não existe usuário com esse e-mail
+     */
+    public boolean promoverAAdmin(String email) {
+        return usuarios.definirPapel(normalizar(email), Papel.ADMIN);
     }
 
     public Usuario porId(long id) {

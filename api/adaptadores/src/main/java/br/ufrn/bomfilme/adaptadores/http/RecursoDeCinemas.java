@@ -6,6 +6,7 @@ import br.ufrn.bomfilme.dominio.FiltroDeCinemas;
 import br.ufrn.bomfilme.dominio.Paginacao;
 import br.ufrn.bomfilme.dominio.Pagina;
 import jakarta.inject.Inject;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -32,6 +33,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 @Path("/cinemas")
@@ -87,6 +89,8 @@ public class RecursoDeCinemas {
     }
 
     @POST
+    @RolesAllowed(Papeis.ADMIN)
+    @SecurityRequirement(name = ConfiguracaoOpenApi.ESQUEMA_JWT)
     @Operation(summary = "Cria um cinema em uma rede", description = "A UF é gravada em maiúsculas.")
     @APIResponse(responseCode = "201", description = "Cinema criado; o endereço vem no cabeçalho Location",
             content = @Content(schema = @Schema(implementation = Cinema.class)))
@@ -96,12 +100,18 @@ public class RecursoDeCinemas {
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     @APIResponse(responseCode = "409", description = "A rede já possui um cinema com esse nome",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "401", description = "Sem token, ou token inválido ou expirado",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "403", description = "O usuário não é administrador",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     public Response criar(@Valid @NotNull(message = "o corpo da requisição é obrigatório") NovoCinema novo) {
         Cinema cinema = servico.criar(novo.redeId(), novo.nome(), novo.cidade(), novo.uf());
         return Response.created(URI.create("/cinemas/" + cinema.id())).entity(cinema).build();
     }
 
     @PUT
+    @RolesAllowed(Papeis.ADMIN)
+    @SecurityRequirement(name = ConfiguracaoOpenApi.ESQUEMA_JWT)
     @Path("/{id}")
     @Operation(summary = "Atualiza um cinema")
     @APIResponse(responseCode = "200", description = "Cinema atualizado",
@@ -112,6 +122,10 @@ public class RecursoDeCinemas {
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     @APIResponse(responseCode = "409", description = "A rede já possui outro cinema com esse nome",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "401", description = "Sem token, ou token inválido ou expirado",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "403", description = "O usuário não é administrador",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     public Cinema atualizar(
             @Parameter(description = "Id do cinema") @PathParam("id") long id,
             @Valid @NotNull(message = "o corpo da requisição é obrigatório") NovoCinema dados) {
@@ -119,6 +133,8 @@ public class RecursoDeCinemas {
     }
 
     @DELETE
+    @RolesAllowed(Papeis.ADMIN)
+    @SecurityRequirement(name = ConfiguracaoOpenApi.ESQUEMA_JWT)
     @Path("/{id}")
     @Operation(summary = "Remove um cinema",
             description = "A remoção é recusada enquanto houver salas vinculadas ao cinema.")
@@ -126,6 +142,10 @@ public class RecursoDeCinemas {
     @APIResponse(responseCode = "404", description = "Não existe cinema com esse id",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     @APIResponse(responseCode = "409", description = "O cinema ainda possui salas vinculadas",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "401", description = "Sem token, ou token inválido ou expirado",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "403", description = "O usuário não é administrador",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     public Response remover(@Parameter(description = "Id do cinema") @PathParam("id") long id) {
         servico.remover(id);

@@ -3,6 +3,7 @@ package br.ufrn.bomfilme.adaptadores.http;
 import br.ufrn.bomfilme.aplicacao.ServicoDeAutenticacao;
 import br.ufrn.bomfilme.dominio.Usuario;
 import io.quarkus.security.Authenticated;
+import jakarta.annotation.security.PermitAll;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -36,6 +37,7 @@ public class RecursoDeAutenticacao {
 
     @POST
     @Path("/cadastro")
+    @PermitAll
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(summary = "Cadastra um usuário",
             description = "O e-mail é guardado em minúsculas e é único. A senha é guardada só como hash bcrypt.")
@@ -52,6 +54,7 @@ public class RecursoDeAutenticacao {
 
     @POST
     @Path("/login")
+    @PermitAll
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(summary = "Autentica com e-mail e senha",
             description = "Devolve o token a mandar no cabeçalho Authorization: Bearer das rotas protegidas.")

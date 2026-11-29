@@ -28,6 +28,7 @@ services:
       BOMFILME_DB_PASSWORD: ${BOMFILME_DB_PASSWORD:-bomfilme}
       TMDB_API_TOKEN: ${TMDB_API_TOKEN}
       BOMFILME_PAGAMENTOS_HOST: pagamentos
+      BOMFILME_ADMIN_EMAIL: ${BOMFILME_ADMIN_EMAIL:-}
     depends_on:
       postgres:
         condition: service_healthy
