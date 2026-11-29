@@ -36,4 +36,6 @@ public interface RepositorioDeCompras {
     List<Compra> pendentesCriadasAntesDe(OffsetDateTime limite);
 
     Optional<Ingresso> ingressoDaCompra(long compraId);
+
+    boolean temIngressoDeSessaoIniciada(long usuarioId, long filmeId, OffsetDateTime agora);
 }
