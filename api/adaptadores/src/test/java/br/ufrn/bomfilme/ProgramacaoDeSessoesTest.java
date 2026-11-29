@@ -44,6 +44,9 @@ class ProgramacaoDeSessoesTest {
     @Inject
     RepositorioDeSessoes sessoes;
 
+    @Inject
+    Sessoes contas;
+
     private static String nomeUnico(String prefixo) {
         return prefixo + " " + UUID.randomUUID().toString().substring(0, 8);
     }
@@ -262,7 +265,8 @@ class ProgramacaoDeSessoesTest {
                 .when().post("/salas/{id}/assentos", salaId)
                 .then().statusCode(201)
                 .extract().path("id");
-        given().when().post("/sessoes/{id}/assentos/{assentoId}", ocupada, assentoId).then().statusCode(201);
+        given().header("Authorization", contas.bearerDeAdmin())
+                .when().post("/sessoes/{id}/assentos/{assentoId}", ocupada, assentoId).then().statusCode(201);
 
         given().when().delete("/sessoes/{id}", livre).then().statusCode(204);
         given().when().get("/sessoes/{id}", livre).then().statusCode(404);

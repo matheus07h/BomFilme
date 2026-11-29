@@ -76,9 +76,30 @@ cd adaptadores && ../mvnw quarkus:dev
 | `PUT`    | `/sessoes/{id}` | Substitui a sala, o filme ou o início de uma sessão         | `200`   |
 | `DELETE` | `/sessoes/{id}` | Remove uma sessão sem assentos ocupados                     | `204`   |
 | `GET`    | `/sessoes/{id}/assentos` | Lista os assentos da sala com a disponibilidade na sessão | `200` |
-| `POST`   | `/sessoes/{id}/assentos/{assentoId}` | Ocupa um assento na sessão             | `201`   |
+| `POST`   | `/sessoes/{id}/assentos/{assentoId}` 🔒 | Ocupa um assento sem compra (só `ADMIN`) | `201`   |
+| `POST`   | `/sessoes/{id}/compras` 🔒 | Compra um assento da sessão (`assentoId` no corpo) | `201`/`202` |
+| `GET`    | `/compras/{id}` 🔒 | Consulta uma compra e o ingresso dela (só o titular)      | `200`   |
+| `POST`   | `/auth/cadastro` | Cadastra um usuário (`nome`, `email`, `senha`)             | `201`   |
+| `POST`   | `/auth/login`   | Autentica com e-mail e senha e devolve o token              | `200`   |
+| `GET`    | `/auth/eu` 🔒   | Mostra o usuário dono do token                              | `200`   |
 
 `POST` responde com o cabeçalho `Location` apontando para o recurso criado. `PUT` recebe o mesmo corpo do `POST` e é idempotente.
+
+### Autenticação
+
+As rotas com 🔒 exigem login. O fluxo é:
+
+1. `POST /auth/cadastro` com `{"nome", "email", "senha"}`. A senha tem de 8 a 72 caracteres e é guardada só como hash bcrypt. O e-mail é guardado em minúsculas e é único.
+2. `POST /auth/login` com `{"email", "senha"}` devolve `{"token", "tipo": "Bearer", "expiraEm"}`. O token vale 1 hora (`bomfilme.auth.validade-token`).
+3. Nas rotas protegidas, mande o cabeçalho `Authorization: Bearer <token>`.
+
+Sem token, com token inválido ou expirado, ou com e-mail ou senha errados, a resposta é `401` em problem details, com `type` `urn:bomfilme:erro:nao-autenticado`. A mensagem é a mesma para e-mail desconhecido e para senha errada, para não revelar quem está cadastrado.
+
+As consultas continuam abertas. A compra exige login e fica gravada no nome de quem comprou: só o titular consulta `GET /compras/{id}`, e a compra de outra pessoa responde `404`, como se não existisse. Ocupar um assento direto, sem compra, é só para `ADMIN`; um usuário comum recebe `403`. O resto das permissões por papel é da issue #17.
+
+A senha tem no máximo 72 **bytes** em UTF-8, o limite do bcrypt: uma letra acentuada conta como 2.
+
+O token é um JWT assinado com RS256. Em dev e nos testes, o Quarkus gera as chaves sozinho a cada subida. Em produção, as chaves vêm de arquivos PEM indicados por `BOMFILME_JWT_CHAVE_PRIVADA` e `BOMFILME_JWT_CHAVE_PUBLICA`. No `docker-compose`, `mise run up` gera esse par em `.chaves-jwt/` na primeira vez (ou rode `mise run gerar-chaves-jwt`); a pasta fica fora do Git.
 
 ## Respostas de erro
 
@@ -108,6 +129,26 @@ A especificação OpenAPI fica em `/q/openapi` e o Swagger UI em `/q/swagger-ui`
 Uma rede só é removida quando não tem cinemas, e um cinema só é removido quando não tem salas. A API verifica o vínculo antes de remover e responde `409` com uma mensagem específica. As chaves estrangeiras do banco continuam como garantia final: se um vínculo surgir entre a verificação e a remoção, a violação (SQLSTATE `23503`) também vira `409`. Para remover uma rede, remova antes os cinemas dela.
 
 O mesmo vale para a programação: uma sala só é removida sem assentos e sem sessões, um assento só é removido se nunca foi ocupado, e uma sessão só é removida sem assentos ocupados.
+
+### Reserva de assentos durante o pagamento
+
+`ServicoDeSessoes.reservarAssento(sessaoId, assentoId)` devolve um identificador de reserva.
+Enquanto ela estiver pendente, o assento aparece indisponível e outra tentativa de reserva
+recebe conflito. Uma reserva confirmada não pode ser liberada; uma reserva liberada não pode
+ser confirmada.
+
+A compra (`ServicoDeCompras`) usa essa mesma reserva pelas portas `RepositorioDeAssentos.reservar`,
+`confirmarReserva` e `liberarReserva`, chamadas de dentro do repositório de compras para que a
+compra e a reserva mudem na mesma transação: a aprovação confirma a reserva e a recusa a libera.
+No timeout e na falha, a reserva continua `RESERVADO` junto com a compra pendente, até a
+recuperação decidir a compra depois de 10 minutos: confirmada, recusada ou expirada. Nos dois
+últimos casos, a reserva é liberada.
+
+A migração `V7` guarda o estado e o identificador na tabela `assento_ocupado`. A restrição
+única de `(sessao_id, assento_id)` já existente protege tanto a reserva quanto a ocupação
+confirmada, inclusive entre várias instâncias da API. O endpoint atual de ocupação direta
+continua representando uma ocupação confirmada; o fluxo de compra da issue #8 usa a
+reserva e só confirma depois da resposta do pagamento.
 
 ### Conflito de horários
 

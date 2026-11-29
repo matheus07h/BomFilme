@@ -38,6 +38,18 @@ public abstract sealed class ErroDeDominio extends RuntimeException {
         }
     }
 
+    /**
+     * E-mail ou senha não conferem.
+     *
+     * <p>A mensagem é a mesma para e-mail desconhecido e para senha errada, para a resposta
+     * não revelar quais e-mails estão cadastrados.
+     */
+    public static final class CredenciaisInvalidas extends ErroDeDominio {
+        public CredenciaisInvalidas() {
+            super("e-mail ou senha inválidos");
+        }
+    }
+
     /** Um serviço externo de que dependemos falhou ou está fora. */
     public static final class ServicoExternoIndisponivel extends ErroDeDominio {
         public ServicoExternoIndisponivel(String mensagem) {
