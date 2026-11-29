@@ -47,6 +47,7 @@ class OpenApiTest {
                 .body("paths", hasKey("/filmes"))
                 .body("paths", hasKey("/filmes/{id}"))
                 .body("paths", hasKey("/filmes/em-cartaz"))
+                .body("paths", hasKey("/filmes/{id}/avaliacoes"))
                 .body("paths", hasKey("/filmes/importar-basico/{tmdbId}"))
                 .body("paths", hasKey("/filmes/importar-completo/{tmdbId}"))
                 .body("paths", hasKey("/filmes/sincronizar-populares"))
