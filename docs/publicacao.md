@@ -22,7 +22,16 @@ O Flyway aplica as migrações na inicialização da API.
    - `BOMFILME_DB_URL`: `jdbc:postgresql://HOST/BANCO?sslmode=require`, com o
      host e o banco copiados do Neon, sem usuário ou senha na URL;
    - `BOMFILME_DB_USER` e `BOMFILME_DB_PASSWORD`: credenciais do Neon;
-   - `TMDB_API_TOKEN`: token da API TMDB.
+   - `TMDB_API_TOKEN`: token da API TMDB;
+   - `BOMFILME_JWT_CHAVE_PRIVADA_PEM` e `BOMFILME_JWT_CHAVE_PUBLICA_PEM`: o
+     conteúdo dos arquivos gerados por `mise run gerar-chaves-jwt`
+     (`.chaves-jwt/privada.pem` e `.chaves-jwt/publica.pem`), com as quebras de
+     linha trocadas por `\n` literal numa única linha — por exemplo, com
+     `awk '{printf "%s\\n", $0}' .chaves-jwt/privada.pem`. O Render não tem o
+     volume local que monta essas chaves, então o `entrypoint.sh` as escreve em
+     `/tmp/chaves-jwt/` a partir dessas variáveis antes de subir a API;
+   - `BOMFILME_ADMIN_EMAIL`: e-mail do usuário que a API promove a `ADMIN` no
+     próximo login (precisa já ter se cadastrado).
 5. Aguarde a implantação e confira os logs do Flyway e o health check
    `/q/health/ready`. Faça uma requisição a `/q/openapi` sem o serviço Go no ar.
    Se a API ficar disponível, registre sua URL `onrender.com` no README.
