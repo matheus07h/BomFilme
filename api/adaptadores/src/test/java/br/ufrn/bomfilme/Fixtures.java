@@ -30,7 +30,7 @@ import java.util.concurrent.atomic.AtomicLong;
 @ApplicationScoped
 public class Fixtures {
 
-    private static final AtomicLong PROXIMO_TMDB_ID = new AtomicLong(1_000_000);
+    private static final AtomicLong PROXIMO_TMDB_ID = new AtomicLong(System.currentTimeMillis() * 1_000);
 
     @Inject
     RepositorioDeRedes redes;
