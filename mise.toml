@@ -45,6 +45,7 @@ run_windows = 'call api\mvnw.cmd -B -f api/pom.xml install -DskipTests -Dquarkus
 
 [tasks.up]
 description = "Sobe o ambiente local com Docker Compose"
+depends = ["gerar-chaves-jwt"]
 run = "docker compose up --build"
 
 [tasks.down]
@@ -67,3 +68,10 @@ run = "buf generate protos --template protos/buf.gen.yaml"
 [tasks.imagem-pagamentos-teste]
 description = "Constroi a imagem Go usada pelos testes de integracao"
 run = "docker build -f services/Dockerfile -t bomfilme/pagamentos:teste ."
+
+[tasks.gerar-chaves-jwt]
+description = "Gera o par de chaves RSA que assina os tokens no docker-compose (so se ainda nao existir)"
+# Roda o openssl na mesma imagem que executa a API, para funcionar igual no Windows, no
+# Linux e no Mac sem instalar nada. As chaves ficam em .chaves-jwt/, fora do Git, e servem
+# so para o ambiente local.
+run = 'docker run --rm -v "{{config_root}}/.chaves-jwt:/out" eclipse-temurin:25-jre sh -c "[ -f /out/privada.pem ] || (openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out /out/privada.pem && openssl rsa -in /out/privada.pem -pubout -out /out/publica.pem && chmod 644 /out/privada.pem /out/publica.pem)"'
