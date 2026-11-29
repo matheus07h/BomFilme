@@ -4,6 +4,8 @@
 
 Projeto da disciplina DIM0547 — Desenvolvimento de Sistemas Web II, UFRN, período 2026.2.
 
+API no ar: [bomfilme-api.onrender.com](https://bomfilme-api.onrender.com) (plano gratuito do Render; a primeira requisição após inatividade pode demorar cerca de um minuto).
+
 O BomFilme reúne o planejamento de um sistema de ingressos e avaliações de filmes para espectadores e administradores de redes de cinema. O MVP inclui catálogo de filmes, sessões, assentos, compras com pagamento simulado e avaliações.
 
 ## Documentação
