@@ -1,7 +1,7 @@
 package br.ufrn.bomfilme.adaptadores.banco;
 
-import br.ufrn.bomfilme.dominio.Avaliacao;
 import br.ufrn.bomfilme.adaptadores.banco.RepositorioDeFilmesPanache.DetalheDeFilmeAlterado;
+import br.ufrn.bomfilme.dominio.Avaliacao;
 import br.ufrn.bomfilme.dominio.AvaliacoesDoFilme;
 import br.ufrn.bomfilme.dominio.ErroDeDominio;
 import br.ufrn.bomfilme.dominio.Pagina;
@@ -24,10 +24,7 @@ class RepositorioDeAvaliacoesPanache implements RepositorioDeAvaliacoes, Panache
     @Transactional
     public Avaliacao publicar(long filmeId, long usuarioId, int nota, String texto) {
         var em = getEntityManager();
-        FilmeEntidade filme = em.find(FilmeEntidade.class, filmeId, LockModeType.PESSIMISTIC_WRITE);
-        if (filme == null) {
-            throw ErroDeDominio.NaoEncontrado.de("filme", filmeId);
-        }
+        FilmeEntidade filme = bloquearFilme(filmeId);
         AvaliacaoEntidade avaliacao = new AvaliacaoEntidade(
                 filmeId, em.find(UsuarioEntidade.class, usuarioId), nota, texto);
         ViolacoesDoBanco.gravando(() -> {
@@ -35,11 +32,7 @@ class RepositorioDeAvaliacoesPanache implements RepositorioDeAvaliacoes, Panache
             em.flush();
             em.refresh(avaliacao);
         });
-        filme.notaMediaSistema = AvaliacoesDoFilme.arredondar(em.createQuery(
-                        "select avg(a.nota) from AvaliacaoEntidade a where a.filmeId = :filme", Double.class)
-                .setParameter("filme", filmeId)
-                .getSingleResult());
-        eventosDeFilme.fire(new DetalheDeFilmeAlterado(filmeId));
+        atualizarMedia(filme);
         return avaliacao.paraDominio();
     }
 
@@ -72,5 +65,44 @@ class RepositorioDeAvaliacoesPanache implements RepositorioDeAvaliacoes, Panache
                 .toList();
 
         return new AvaliacoesDoFilme(Pagina.de(itens, pagina, tamanho, total), media);
+    }
+
+    @Override
+    @Transactional
+    public Avaliacao editarTexto(long filmeId, long avaliacaoId, String texto) {
+        bloquearFilme(filmeId);
+        AvaliacaoEntidade avaliacao = buscarAvaliacao(filmeId, avaliacaoId);
+        avaliacao.texto = texto;
+        return avaliacao.paraDominio();
+    }
+
+    @Override
+    @Transactional
+    public void remover(long filmeId, long avaliacaoId) {
+        FilmeEntidade filme = bloquearFilme(filmeId);
+        delete(buscarAvaliacao(filmeId, avaliacaoId));
+        atualizarMedia(filme);
+    }
+
+    private FilmeEntidade bloquearFilme(long filmeId) {
+        FilmeEntidade filme = getEntityManager().find(FilmeEntidade.class, filmeId, LockModeType.PESSIMISTIC_WRITE);
+        if (filme == null) {
+            throw ErroDeDominio.NaoEncontrado.de("filme", filmeId);
+        }
+        return filme;
+    }
+
+    private AvaliacaoEntidade buscarAvaliacao(long filmeId, long avaliacaoId) {
+        return find("from AvaliacaoEntidade a join fetch a.usuario where a.filmeId = ?1 and a.id = ?2",
+                filmeId, avaliacaoId).firstResultOptional()
+                .orElseThrow(() -> ErroDeDominio.NaoEncontrado.de("avaliação", avaliacaoId));
+    }
+
+    private void atualizarMedia(FilmeEntidade filme) {
+        filme.notaMediaSistema = AvaliacoesDoFilme.arredondar(getEntityManager().createQuery(
+                        "select avg(a.nota) from AvaliacaoEntidade a where a.filmeId = :filme", Double.class)
+                .setParameter("filme", filme.id)
+                .getSingleResult());
+        eventosDeFilme.fire(new DetalheDeFilmeAlterado(filme.id));
     }
 }

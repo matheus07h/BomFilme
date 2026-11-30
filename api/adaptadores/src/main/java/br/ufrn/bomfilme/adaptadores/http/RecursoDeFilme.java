@@ -192,11 +192,11 @@ public class RecursoDeFilme {
     @SecurityRequirement(name = ConfiguracaoOpenApi.ESQUEMA_JWT)
     @Path("/{id}")
     @Operation(summary = "Remove um filme do catálogo",
-            description = "A remoção é recusada enquanto houver sessões programadas para o filme.")
+            description = "A remoção é recusada enquanto houver sessões ou avaliações vinculadas ao filme.")
     @APIResponse(responseCode = "204", description = "Filme removido")
     @APIResponse(responseCode = "404", description = "Não existe filme com esse id",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
-    @APIResponse(responseCode = "409", description = "O filme ainda possui sessões vinculadas",
+    @APIResponse(responseCode = "409", description = "O filme ainda possui sessões ou avaliações vinculadas",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     @APIResponse(responseCode = "401", description = "Sem token, ou token inválido ou expirado",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))

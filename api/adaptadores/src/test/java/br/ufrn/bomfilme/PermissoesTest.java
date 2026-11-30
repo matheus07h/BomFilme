@@ -46,6 +46,7 @@ class PermissoesTest {
         Map<String, Object> assento = Map.of("fileira", "A", "numero", 1);
         Map<String, Object> sessao = Map.of("salaId", INEXISTENTE, "filmeId", INEXISTENTE,
                 "inicio", "2030-01-01T19:00:00-03:00");
+        String rotaAvaliacao = "/filmes/" + INEXISTENTE + "/avaliacoes/" + INEXISTENTE;
         return Stream.of(
                 Arguments.of("POST", "/redes", rede),
                 Arguments.of("PUT", "/redes/" + INEXISTENTE, rede),
@@ -66,7 +67,9 @@ class PermissoesTest {
                 Arguments.of("POST", "/filmes/importar-basico/" + INEXISTENTE, null),
                 Arguments.of("POST", "/filmes/importar-completo/" + INEXISTENTE, null),
                 Arguments.of("POST", "/filmes/sincronizar-populares?pagina=0", null),
-                Arguments.of("DELETE", "/filmes/" + INEXISTENTE, null));
+                Arguments.of("DELETE", "/filmes/" + INEXISTENTE, null),
+                Arguments.of("PUT", rotaAvaliacao, Map.of("texto", "Texto moderado")),
+                Arguments.of("DELETE", rotaAvaliacao, null));
     }
 
     @ParameterizedTest(name = "{0} {1} sem login dá 401")

@@ -8,4 +8,6 @@ public interface RepositorioDeAvaliacoes {
     boolean existe(long filmeId, long usuarioId);
 
     AvaliacoesDoFilme doFilme(long filmeId, int pagina, int tamanho);
+    Avaliacao editarTexto(long filmeId, long avaliacaoId, String texto);
+    void remover(long filmeId, long avaliacaoId);
 }
