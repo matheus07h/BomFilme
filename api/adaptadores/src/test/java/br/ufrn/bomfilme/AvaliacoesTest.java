@@ -106,6 +106,26 @@ class AvaliacoesTest {
     }
 
     @Test
+    void publicarAtualizaANotaDoSistemaNoDetalheDoFilmeMesmoComODetalheEmCache() {
+        Filme filme = dados.filme();
+        given().when().get("/filmes/" + filme.id())
+                .then().statusCode(200)
+                .body("notaMediaSistema", nullValue());
+
+        publicar(espectadorDe(filme), filme.id(), 5, "primeira").statusCode(201);
+        given().when().get("/filmes/" + filme.id())
+                .then().statusCode(200)
+                .body("notaMediaSistema", is(5.0f));
+
+        publicar(espectadorDe(filme), filme.id(), 4, "segunda").statusCode(201);
+        publicar(espectadorDe(filme), filme.id(), 4, "terceira").statusCode(201);
+        given().when().get("/filmes/" + filme.id())
+                .then().statusCode(200)
+                .body("notaMediaSistema", is(4.3f));
+        listar(filme.id()).body("media", is(4.3f));
+    }
+
+    @Test
     void filmeSemAvaliacoesDevolvePaginaVaziaSemMedia() {
         Filme filme = dados.filme();
 

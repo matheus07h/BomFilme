@@ -19,8 +19,7 @@ public record AvaliacoesDoFilmeResponse(
 
     static AvaliacoesDoFilmeResponse de(AvaliacoesDoFilme avaliacoes) {
         Pagina<AvaliacaoResponse> pagina = avaliacoes.pagina().mapear(AvaliacaoResponse::de);
-        Double media = avaliacoes.media() == null ? null : Math.round(avaliacoes.media() * 10) / 10.0;
-        return new AvaliacoesDoFilmeResponse(media, pagina.itens(), pagina.pagina(), pagina.tamanho(),
+        return new AvaliacoesDoFilmeResponse(avaliacoes.media(), pagina.itens(), pagina.pagina(), pagina.tamanho(),
                 pagina.total(), pagina.totalPaginas());
     }
 }
