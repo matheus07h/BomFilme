@@ -13,6 +13,8 @@ O BomFilme reúne o planejamento de um sistema de ingressos e avaliações de fi
 - [Proposta do produto](docs/proposta.md): visão, MVP, entidades e decisões de arquitetura.
 - [Arquitetura do sistema](docs/arquitetura.md): serviços, responsabilidades, fluxo e infraestrutura local.
 - [Arquitetura da API](api/ARCHITECTURE.md): as camadas em detalhe, as convenções de cada uma e o roteiro para adicionar um caso de uso.
+- [Registro de decisões (ADRs)](docs/adr/): contexto, decisão, alternativas e consequências das escolhas de arquitetura e implantação.
+- [Revisão de segurança](docs/seguranca.md): riscos OWASP, controles, evidências e verificações finais.
 - [Publicação](docs/publicacao.md): infraestrutura, CI, banco gerenciado e verificações de saúde.
 - [Backlog inicial](docs/backlog.md): histórias e tarefas organizadas por prioridade e sprint.
 - [GitHub Project](https://github.com/users/matheus07h/projects/3): quadro com prioridades, estimativas, sprints e responsáveis.

@@ -80,6 +80,8 @@ class AutenticacaoTest {
 
         String token = entrar(email.toUpperCase(), "senha-forte-1")
                 .statusCode(200)
+                .header("Cache-Control", is("no-store"))
+                .header("X-Content-Type-Options", is("nosniff"))
                 .body("tipo", is("Bearer"))
                 .body("expiraEm", notNullValue())
                 .extract().path("token");
@@ -89,6 +91,7 @@ class AutenticacaoTest {
                 .when().get("/auth/eu")
                 .then()
                 .statusCode(200)
+                .header("Cache-Control", is("no-store"))
                 .body("email", is(email))
                 .body("nome", is("Ana"));
     }

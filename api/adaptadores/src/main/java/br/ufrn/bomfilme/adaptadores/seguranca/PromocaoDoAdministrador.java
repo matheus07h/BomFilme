@@ -31,10 +31,10 @@ class PromocaoDoAdministrador {
     void aoSubir(@Observes StartupEvent evento) {
         email.filter(valor -> !valor.isBlank()).ifPresent(valor -> {
             if (autenticacao.promoverAAdmin(valor)) {
-                LOG.infof("usuário %s promovido a administrador", valor);
+                LOG.info("usuário configurado promovido a administrador");
             } else {
-                LOG.warnf("bomfilme.admin.email aponta para %s, que ainda não se cadastrou; "
-                        + "cadastre o usuário e reinicie a API", valor);
+                LOG.warn("bomfilme.admin.email aponta para um usuário ainda não cadastrado; "
+                        + "cadastre o usuário e reinicie a API");
             }
         });
     }
