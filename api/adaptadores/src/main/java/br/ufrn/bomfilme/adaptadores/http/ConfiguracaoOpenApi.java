@@ -38,6 +38,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
                 @Tag(name = "Filmes", description = "Catálogo de filmes, importado do TMDB"),
                 @Tag(name = "Gêneros", description = "Gêneros usados para filtrar o catálogo"),
                 @Tag(name = "Compras", description = "Compra de ingressos com pagamento simulado"),
+                @Tag(name = "Avaliações", description = "Avaliações de filmes publicadas por quem tem ingresso"),
                 @Tag(name = "Autenticação", description = "Cadastro, login e usuário autenticado")
         })
 @SecurityScheme(securitySchemeName = ConfiguracaoOpenApi.ESQUEMA_JWT, type = SecuritySchemeType.HTTP,

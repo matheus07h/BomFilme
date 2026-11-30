@@ -127,6 +127,21 @@ class RepositorioDeComprasPanache implements RepositorioDeCompras, PanacheReposi
                 .map(IngressoEntidade::paraDominio);
     }
 
+    @Override
+    public boolean temIngressoDeSessaoIniciada(long usuarioId, long filmeId, OffsetDateTime agora) {
+        return !getEntityManager()
+                .createQuery("select c.id from CompraEntidade c where c.usuarioId = :usuario "
+                        + "and c.status = :confirmada and c.sessao.filmeId = :filme "
+                        + "and c.sessao.inicio <= :agora", Long.class)
+                .setParameter("usuario", usuarioId)
+                .setParameter("confirmada", StatusDaCompra.CONFIRMADA)
+                .setParameter("filme", filmeId)
+                .setParameter("agora", agora)
+                .setMaxResults(1)
+                .getResultList()
+                .isEmpty();
+    }
+
     /** Tira a compra de PENDENTE e devolve a reserva dela; vazio se a compra não estava pendente. */
     private Optional<UUID> reservaDaCompraPendente(long compraId, StatusDaCompra novo) {
         Optional<UUID> reservaId = findByIdOptional(compraId).map(compra -> compra.reservaId);
