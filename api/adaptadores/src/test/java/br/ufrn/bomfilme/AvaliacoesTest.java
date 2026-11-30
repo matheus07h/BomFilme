@@ -126,6 +126,65 @@ class AvaliacoesTest {
     }
 
     @Test
+    void adminEditaApenasOTextoDaAvaliacaoDoFilme() {
+        Filme filme = dados.filme();
+        Filme outroFilme = dados.filme();
+        var original = publicar(espectadorDe(filme), filme.id(), 4, "Texto original")
+                .statusCode(201).extract().jsonPath();
+        int avaliacaoId = original.getInt("id");
+        String admin = sessoes.bearerDeAdmin();
+
+        given().header("Authorization", admin).contentType(ContentType.JSON)
+                .body(Map.of("texto", "  Texto moderado  "))
+                .when().put("/filmes/{id}/avaliacoes/{avaliacaoId}", outroFilme.id(), avaliacaoId)
+                .then().statusCode(404).contentType("application/problem+json");
+
+        given().header("Authorization", admin).contentType(ContentType.JSON)
+                .body(Map.of("texto", "   "))
+                .when().put("/filmes/{id}/avaliacoes/{avaliacaoId}", filme.id(), avaliacaoId)
+                .then().statusCode(400);
+
+        given().header("Authorization", admin).contentType(ContentType.JSON)
+                .body(Map.of("texto", "  Texto moderado  "))
+                .when().put("/filmes/{id}/avaliacoes/{avaliacaoId}", filme.id(), avaliacaoId)
+                .then().statusCode(200)
+                .body("id", is(avaliacaoId))
+                .body("nota", is(4))
+                .body("autor", is(original.getString("autor")))
+                .body("criadoEm", is(original.getString("criadoEm")))
+                .body("texto", is("Texto moderado"));
+
+        listar(filme.id()).statusCode(200)
+                .body("itens.texto", contains("Texto moderado"))
+                .body("media", is(4.0f));
+    }
+
+    @Test
+    void adminRemoveAvaliacaoERecalculaAMediaMesmoComODetalheEmCache() {
+        Filme filme = dados.filme();
+        int primeira = publicar(espectadorDe(filme), filme.id(), 5, "primeira")
+                .statusCode(201).extract().path("id");
+        int segunda = publicar(espectadorDe(filme), filme.id(), 3, "segunda")
+                .statusCode(201).extract().path("id");
+        String admin = sessoes.bearerDeAdmin();
+        String detalhe = "/filmes/" + filme.id();
+        String rota = detalhe + "/avaliacoes/{avaliacaoId}";
+
+        given().when().get(detalhe).then().statusCode(200).body("notaMediaSistema", is(4.0f));
+
+        given().header("Authorization", admin).when().delete(rota, segunda).then().statusCode(204);
+        given().when().get(detalhe).then().statusCode(200).body("notaMediaSistema", is(5.0f));
+        listar(filme.id()).body("itens.texto", contains("primeira")).body("media", is(5.0f));
+
+        given().header("Authorization", admin).when().delete(rota, primeira).then().statusCode(204);
+        given().when().get(detalhe).then().statusCode(200).body("notaMediaSistema", nullValue());
+        listar(filme.id()).body("itens", empty()).body("media", nullValue());
+
+        given().header("Authorization", admin).when().delete(rota, primeira)
+                .then().statusCode(404).contentType("application/problem+json");
+    }
+
+    @Test
     void filmeSemAvaliacoesDevolvePaginaVaziaSemMedia() {
         Filme filme = dados.filme();
 

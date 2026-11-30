@@ -4,15 +4,18 @@ import br.ufrn.bomfilme.aplicacao.ServicoDeAvaliacoes;
 import br.ufrn.bomfilme.dominio.Avaliacao;
 import br.ufrn.bomfilme.dominio.Paginacao;
 import io.quarkus.security.Authenticated;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
@@ -28,7 +31,7 @@ import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
-/** Avaliações de um filme: a consulta é pública e a publicação exige login e ingresso. */
+/** Consulta pública, publicação com ingresso e moderação por administradores. */
 @Path("/filmes/{id}/avaliacoes")
 @Produces({MediaType.APPLICATION_JSON, Problema.MEDIA_TYPE})
 @Tag(name = "Avaliações")
@@ -89,5 +92,47 @@ public class RecursoDeAvaliacoes {
             @Valid @NotNull(message = "o corpo da requisição é obrigatório") NovaAvaliacao nova) {
         Avaliacao avaliacao = servico.publicar(Long.parseLong(token.getSubject()), id, nova.nota(), nova.texto());
         return Response.status(Response.Status.CREATED).entity(AvaliacaoResponse.de(avaliacao)).build();
+    }
+
+    @PUT
+    @Path("/{avaliacaoId}")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @RolesAllowed(Papeis.ADMIN)
+    @SecurityRequirement(name = ConfiguracaoOpenApi.ESQUEMA_JWT)
+    @Operation(summary = "Edita o texto de uma avaliação",
+            description = "O administrador altera o texto da avaliação. A nota, o autor e a data são preservados.")
+    @APIResponse(responseCode = "200", description = "Avaliação editada",
+            content = @Content(schema = @Schema(implementation = AvaliacaoResponse.class)))
+    @APIResponse(responseCode = "400", description = "Corpo ausente ou texto inválido",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "401", description = "Sem token, ou token inválido ou expirado",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "403", description = "O usuário não tem o papel de administrador",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "404", description = "Filme ou avaliação desse filme não encontrados",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    public AvaliacaoResponse editar(
+            @Parameter(description = "Id do filme no catálogo") @PathParam("id") long id,
+            @Parameter(description = "Id da avaliação") @PathParam("avaliacaoId") long avaliacaoId,
+            @Valid @NotNull(message = "o corpo da requisição é obrigatório") EdicaoDeAvaliacao edicao) {
+        return AvaliacaoResponse.de(servico.editarTexto(id, avaliacaoId, edicao.texto()));
+    }
+
+    @DELETE
+    @Path("/{avaliacaoId}")
+    @RolesAllowed(Papeis.ADMIN)
+    @SecurityRequirement(name = ConfiguracaoOpenApi.ESQUEMA_JWT)
+    @Operation(summary = "Remove uma avaliação e recalcula a média do filme")
+    @APIResponse(responseCode = "204", description = "Avaliação removida")
+    @APIResponse(responseCode = "401", description = "Sem token, ou token inválido ou expirado",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "403", description = "O usuário não tem o papel de administrador",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "404", description = "Filme ou avaliação desse filme não encontrados",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    public void remover(
+            @Parameter(description = "Id do filme no catálogo") @PathParam("id") long id,
+            @Parameter(description = "Id da avaliação") @PathParam("avaliacaoId") long avaliacaoId) {
+        servico.remover(id, avaliacaoId);
     }
 }

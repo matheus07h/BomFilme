@@ -113,6 +113,16 @@ A senha tem no máximo 72 **bytes** em UTF-8, o limite do bcrypt: uma letra acen
 
 O token é um JWT assinado com RS256. Em dev e nos testes, o Quarkus gera as chaves sozinho a cada subida. Em produção, as chaves vêm de arquivos PEM indicados por `BOMFILME_JWT_CHAVE_PRIVADA` e `BOMFILME_JWT_CHAVE_PUBLICA`. No `docker-compose`, `mise run up` gera esse par em `.chaves-jwt/` na primeira vez (ou rode `mise run gerar-chaves-jwt`); a pasta fica fora do Git.
 
+### Política de edição de avaliações
+
+Apenas contas com o papel `ADMIN` podem editar uma avaliação. O
+`PUT /filmes/{id}/avaliacoes/{avaliacaoId}` recebe o campo `texto` e substitui
+o texto da avaliação. A nota, o autor e a data de publicação são preservados.
+
+A consulta pública mostra o texto atualizado com o nome do autor original, sem
+indicação de que houve edição pela moderação. A substituição é feita sem guardar
+versões anteriores, a data da edição ou a identidade de quem editou.
+
 ## Respostas de erro
 
 Os corpos de `POST` e `PUT` e os parâmetros de consulta são validados com Hibernate Validator antes de chegar ao banco.

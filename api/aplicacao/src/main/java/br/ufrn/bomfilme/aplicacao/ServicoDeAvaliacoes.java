@@ -43,6 +43,14 @@ public class ServicoDeAvaliacoes {
         return avaliacoes.publicar(filmeId, usuarioId, nota, texto.strip());
     }
 
+    public Avaliacao editarTexto(long filmeId, long avaliacaoId, String texto) {
+        return avaliacoes.editarTexto(filmeId, avaliacaoId, texto.strip());
+    }
+
+    public void remover(long filmeId, long avaliacaoId) {
+        avaliacoes.remover(filmeId, avaliacaoId);
+    }
+
     private void garantirQueOFilmeExiste(long filmeId) {
         if (filmes.porId(filmeId).isEmpty()) {
             throw ErroDeDominio.NaoEncontrado.de("filme", filmeId);
