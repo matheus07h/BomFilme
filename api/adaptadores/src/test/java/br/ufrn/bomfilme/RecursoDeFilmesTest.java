@@ -32,6 +32,8 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.ProcessingException;
 import jakarta.ws.rs.WebApplicationException;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -39,6 +41,20 @@ import org.junit.jupiter.api.Test;
  */
 @QuarkusTest
 public class RecursoDeFilmesTest {
+
+    @Inject
+    Sessoes contasDeTeste;
+
+    /** As rotas de gestão do catálogo exigem ADMIN (issue #17): estes testes entram como admin. */
+    @BeforeEach
+    void entrarComoAdmin() {
+        contasDeTeste.entrarComoAdmin();
+    }
+
+    @AfterEach
+    void sair() {
+        Sessoes.sair();
+    }
 
     private static final AtomicLong PROXIMO_TMDB_ID = new AtomicLong(900_000);
 

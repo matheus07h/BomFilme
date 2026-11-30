@@ -16,4 +16,7 @@ public interface RepositorioDeUsuarios {
     Optional<CredencialDoUsuario> credencialPorEmail(String email);
 
     Optional<Usuario> porId(long id);
+
+    /** Troca o papel do usuário com esse e-mail (já normalizado). Falso se ele não existe. */
+    boolean definirPapel(String email, Papel papel);
 }

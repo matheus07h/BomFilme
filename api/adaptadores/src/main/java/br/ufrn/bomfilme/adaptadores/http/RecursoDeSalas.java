@@ -7,6 +7,7 @@ import br.ufrn.bomfilme.dominio.Paginacao;
 import br.ufrn.bomfilme.dominio.Sala;
 import br.ufrn.bomfilme.dominio.Pagina;
 import jakarta.inject.Inject;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -33,6 +34,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 /** Salas de um cinema e, aninhados em cada sala, os seus assentos. */
@@ -80,6 +82,8 @@ public class RecursoDeSalas {
     }
 
     @POST
+    @RolesAllowed(Papeis.ADMIN)
+    @SecurityRequirement(name = ConfiguracaoOpenApi.ESQUEMA_JWT)
     @Operation(summary = "Cria uma sala em um cinema")
     @APIResponse(responseCode = "201", description = "Sala criada; o endereço vem no cabeçalho Location",
             content = @Content(schema = @Schema(implementation = Sala.class)))
@@ -89,12 +93,18 @@ public class RecursoDeSalas {
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     @APIResponse(responseCode = "409", description = "O cinema já possui uma sala com esse nome",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "401", description = "Sem token, ou token inválido ou expirado",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "403", description = "O usuário não é administrador",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     public Response criar(@Valid @NotNull(message = "o corpo da requisição é obrigatório") NovaSala nova) {
         Sala sala = servico.criar(nova.cinemaId(), nova.nome());
         return Response.created(URI.create("/salas/" + sala.id())).entity(sala).build();
     }
 
     @PUT
+    @RolesAllowed(Papeis.ADMIN)
+    @SecurityRequirement(name = ConfiguracaoOpenApi.ESQUEMA_JWT)
     @Path("/{id}")
     @Operation(summary = "Atualiza uma sala")
     @APIResponse(responseCode = "200", description = "Sala atualizada",
@@ -105,6 +115,10 @@ public class RecursoDeSalas {
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     @APIResponse(responseCode = "409", description = "O cinema já possui outra sala com esse nome",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "401", description = "Sem token, ou token inválido ou expirado",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "403", description = "O usuário não é administrador",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     public Sala atualizar(
             @Parameter(description = "Id da sala") @PathParam("id") long id,
             @Valid @NotNull(message = "o corpo da requisição é obrigatório") NovaSala dados) {
@@ -112,6 +126,8 @@ public class RecursoDeSalas {
     }
 
     @DELETE
+    @RolesAllowed(Papeis.ADMIN)
+    @SecurityRequirement(name = ConfiguracaoOpenApi.ESQUEMA_JWT)
     @Path("/{id}")
     @Operation(summary = "Remove uma sala",
             description = "A remoção é recusada enquanto houver sessões ou assentos vinculados à sala.")
@@ -119,6 +135,10 @@ public class RecursoDeSalas {
     @APIResponse(responseCode = "404", description = "Não existe sala com esse id",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     @APIResponse(responseCode = "409", description = "A sala ainda possui sessões ou assentos vinculados",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "401", description = "Sem token, ou token inválido ou expirado",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "403", description = "O usuário não é administrador",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     public Response remover(@Parameter(description = "Id da sala") @PathParam("id") long id) {
         servico.remover(id);
@@ -164,6 +184,8 @@ public class RecursoDeSalas {
     }
 
     @POST
+    @RolesAllowed(Papeis.ADMIN)
+    @SecurityRequirement(name = ConfiguracaoOpenApi.ESQUEMA_JWT)
     @Path("/{salaId}/assentos")
     @Operation(summary = "Cria um assento em uma sala", description = "A fileira é gravada em maiúsculas.")
     @APIResponse(responseCode = "201", description = "Assento criado; o endereço vem no cabeçalho Location",
@@ -173,6 +195,10 @@ public class RecursoDeSalas {
     @APIResponse(responseCode = "404", description = "Não existe sala com esse id",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     @APIResponse(responseCode = "409", description = "A sala já possui um assento nessa fileira e número",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "401", description = "Sem token, ou token inválido ou expirado",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "403", description = "O usuário não é administrador",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     public Response criarAssento(
             @Parameter(description = "Id da sala") @PathParam("salaId") long salaId,
@@ -184,6 +210,8 @@ public class RecursoDeSalas {
     }
 
     @PUT
+    @RolesAllowed(Papeis.ADMIN)
+    @SecurityRequirement(name = ConfiguracaoOpenApi.ESQUEMA_JWT)
     @Path("/{salaId}/assentos/{id}")
     @Operation(summary = "Atualiza um assento", description = "O assento continua na mesma sala.")
     @APIResponse(responseCode = "200", description = "Assento atualizado",
@@ -194,6 +222,10 @@ public class RecursoDeSalas {
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     @APIResponse(responseCode = "409", description = "A sala já possui outro assento nessa fileira e número",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "401", description = "Sem token, ou token inválido ou expirado",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "403", description = "O usuário não é administrador",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     public Assento atualizarAssento(
             @Parameter(description = "Id da sala") @PathParam("salaId") long salaId,
             @Parameter(description = "Id do assento") @PathParam("id") long id,
@@ -202,6 +234,8 @@ public class RecursoDeSalas {
     }
 
     @DELETE
+    @RolesAllowed(Papeis.ADMIN)
+    @SecurityRequirement(name = ConfiguracaoOpenApi.ESQUEMA_JWT)
     @Path("/{salaId}/assentos/{id}")
     @Operation(summary = "Remove um assento",
             description = "A remoção é recusada enquanto o assento estiver ocupado em alguma sessão.")
@@ -209,6 +243,10 @@ public class RecursoDeSalas {
     @APIResponse(responseCode = "404", description = "O assento não existe ou não pertence a essa sala",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     @APIResponse(responseCode = "409", description = "O assento está ocupado em alguma sessão",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "401", description = "Sem token, ou token inválido ou expirado",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "403", description = "O usuário não é administrador",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     public Response removerAssento(
             @Parameter(description = "Id da sala") @PathParam("salaId") long salaId,

@@ -9,6 +9,9 @@ import static org.hamcrest.Matchers.startsWith;
 
 import br.ufrn.bomfilme.dominio.Paginacao;
 import io.quarkus.test.junit.QuarkusTest;
+import jakarta.inject.Inject;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -18,6 +21,20 @@ import org.junit.jupiter.api.Test;
  */
 @QuarkusTest
 class ProblemDetailsTest {
+
+    @Inject
+    Sessoes contasDeTeste;
+
+    /** As rotas de gestão do catálogo exigem ADMIN (issue #17): estes testes entram como admin. */
+    @BeforeEach
+    void entrarComoAdmin() {
+        contasDeTeste.entrarComoAdmin();
+    }
+
+    @AfterEach
+    void sair() {
+        Sessoes.sair();
+    }
 
     @Test
     void recursoInexistenteRespondeProblemDetails() {

@@ -51,32 +51,32 @@ cd adaptadores && ../mvnw quarkus:dev
 | Método   | Rota            | Descrição                                                   | Sucesso |
 | -------- | --------------- | ----------------------------------------------------------- | ------- |
 | `GET`    | `/redes`        | Lista as redes com paginação e filtro opcional por nome     | `200`   |
-| `POST`   | `/redes`        | Cria uma rede                                               | `201`   |
+| `POST`   | `/redes` 🛡️        | Cria uma rede                                               | `201`   |
 | `GET`    | `/redes/{id}`   | Consulta uma rede                                           | `200`   |
-| `PUT`    | `/redes/{id}`   | Substitui os dados de uma rede                              | `200`   |
-| `DELETE` | `/redes/{id}`   | Remove uma rede sem cinemas                                 | `204`   |
+| `PUT`    | `/redes/{id}` 🛡️   | Substitui os dados de uma rede                              | `200`   |
+| `DELETE` | `/redes/{id}` 🛡️   | Remove uma rede sem cinemas                                 | `204`   |
 | `GET`    | `/cinemas`      | Lista os cinemas com paginação e filtros opcionais          | `200`   |
-| `POST`   | `/cinemas`      | Cria um cinema                                              | `201`   |
+| `POST`   | `/cinemas` 🛡️      | Cria um cinema                                              | `201`   |
 | `GET`    | `/cinemas/{id}` | Consulta um cinema                                          | `200`   |
-| `PUT`    | `/cinemas/{id}` | Substitui os dados de um cinema, inclusive a rede           | `200`   |
-| `DELETE` | `/cinemas/{id}` | Remove um cinema sem salas                                  | `204`   |
+| `PUT`    | `/cinemas/{id}` 🛡️ | Substitui os dados de um cinema, inclusive a rede           | `200`   |
+| `DELETE` | `/cinemas/{id}` 🛡️ | Remove um cinema sem salas                                  | `204`   |
 | `GET`    | `/salas`        | Lista as salas com paginação e filtros opcionais            | `200`   |
-| `POST`   | `/salas`        | Cria uma sala num cinema                                    | `201`   |
+| `POST`   | `/salas` 🛡️        | Cria uma sala num cinema                                    | `201`   |
 | `GET`    | `/salas/{id}`   | Consulta uma sala                                           | `200`   |
-| `PUT`    | `/salas/{id}`   | Substitui os dados de uma sala, inclusive o cinema          | `200`   |
-| `DELETE` | `/salas/{id}`   | Remove uma sala sem assentos nem sessões                    | `204`   |
+| `PUT`    | `/salas/{id}` 🛡️   | Substitui os dados de uma sala, inclusive o cinema          | `200`   |
+| `DELETE` | `/salas/{id}` 🛡️   | Remove uma sala sem assentos nem sessões                    | `204`   |
 | `GET`    | `/salas/{salaId}/assentos`      | Lista os assentos da sala, com paginação e filtro por fileira | `200` |
-| `POST`   | `/salas/{salaId}/assentos`      | Cria um assento na sala                     | `201`   |
+| `POST`   | `/salas/{salaId}/assentos` 🛡️      | Cria um assento na sala                     | `201`   |
 | `GET`    | `/salas/{salaId}/assentos/{id}` | Consulta um assento da sala                 | `200`   |
-| `PUT`    | `/salas/{salaId}/assentos/{id}` | Substitui a fileira e o número do assento   | `200`   |
-| `DELETE` | `/salas/{salaId}/assentos/{id}` | Remove um assento nunca ocupado em sessão   | `204`   |
+| `PUT`    | `/salas/{salaId}/assentos/{id}` 🛡️ | Substitui a fileira e o número do assento   | `200`   |
+| `DELETE` | `/salas/{salaId}/assentos/{id}` 🛡️ | Remove um assento nunca ocupado em sessão   | `204`   |
 | `GET`    | `/sessoes`      | Lista as sessões com paginação e filtros opcionais          | `200`   |
-| `POST`   | `/sessoes`      | Programa uma sessão de um filme numa sala                   | `201`   |
+| `POST`   | `/sessoes` 🛡️      | Programa uma sessão de um filme numa sala                   | `201`   |
 | `GET`    | `/sessoes/{id}` | Consulta uma sessão                                         | `200`   |
-| `PUT`    | `/sessoes/{id}` | Substitui a sala, o filme ou o início de uma sessão         | `200`   |
-| `DELETE` | `/sessoes/{id}` | Remove uma sessão sem assentos ocupados                     | `204`   |
+| `PUT`    | `/sessoes/{id}` 🛡️ | Substitui a sala, o filme ou o início de uma sessão         | `200`   |
+| `DELETE` | `/sessoes/{id}` 🛡️ | Remove uma sessão sem assentos ocupados                     | `204`   |
 | `GET`    | `/sessoes/{id}/assentos` | Lista os assentos da sala com a disponibilidade na sessão | `200` |
-| `POST`   | `/sessoes/{id}/assentos/{assentoId}` 🔒 | Ocupa um assento sem compra (só `ADMIN`) | `201`   |
+| `POST`   | `/sessoes/{id}/assentos/{assentoId}` 🛡️ | Ocupa um assento sem compra          | `201`   |
 | `POST`   | `/sessoes/{id}/compras` 🔒 | Compra um assento da sessão (`assentoId` no corpo) | `201`/`202` |
 | `GET`    | `/compras/{id}` 🔒 | Consulta uma compra e o ingresso dela (só o titular)      | `200`   |
 | `POST`   | `/auth/cadastro` | Cadastra um usuário (`nome`, `email`, `senha`)             | `201`   |
@@ -87,7 +87,7 @@ cd adaptadores && ../mvnw quarkus:dev
 
 ### Autenticação
 
-As rotas com 🔒 exigem login. O fluxo é:
+As rotas com 🔒 exigem login, e as com 🛡️ exigem o papel `ADMIN`. O fluxo é:
 
 1. `POST /auth/cadastro` com `{"nome", "email", "senha"}`. A senha tem de 8 a 72 caracteres e é guardada só como hash bcrypt. O e-mail é guardado em minúsculas e é único.
 2. `POST /auth/login` com `{"email", "senha"}` devolve `{"token", "tipo": "Bearer", "expiraEm"}`. O token vale 1 hora (`bomfilme.auth.validade-token`).
@@ -95,7 +95,19 @@ As rotas com 🔒 exigem login. O fluxo é:
 
 Sem token, com token inválido ou expirado, ou com e-mail ou senha errados, a resposta é `401` em problem details, com `type` `urn:bomfilme:erro:nao-autenticado`. A mensagem é a mesma para e-mail desconhecido e para senha errada, para não revelar quem está cadastrado.
 
-As consultas continuam abertas. A compra exige login e fica gravada no nome de quem comprou: só o titular consulta `GET /compras/{id}`, e a compra de outra pessoa responde `404`, como se não existisse. Ocupar um assento direto, sem compra, é só para `ADMIN`; um usuário comum recebe `403`. O resto das permissões por papel é da issue #17.
+### Permissões
+
+| Papel | Pode |
+| --- | --- |
+| sem login | consultar o catálogo e a programação, cadastrar-se e fazer login |
+| `USUARIO` | o mesmo, mais comprar ingresso e consultar as próprias compras |
+| `ADMIN` | o mesmo, mais gerenciar o catálogo: redes, cinemas, salas, assentos, sessões e filmes (importar, sincronizar e excluir) |
+
+Sem login, uma rota 🔒 ou 🛡️ responde `401`; um `USUARIO` numa rota 🛡️ recebe `403`. A compra fica no nome de quem comprou: só o titular consulta `GET /compras/{id}`, e a compra de outra pessoa responde `404`, como se não existisse.
+
+Todo cadastro nasce `USUARIO`. O primeiro administrador é promovido quando a API sobe: cadastre o usuário pela API, ponha o e-mail dele em `BOMFILME_ADMIN_EMAIL` e reinicie. O papel vai no token, então vale a partir do próximo login.
+
+Toda rota que altera dados tem de declarar quem pode chamá-la (`@RolesAllowed`, `@Authenticated` ou `@PermitAll`); `RotasDeEscritaTest` falha se uma rota nova ficar sem essa decisão.
 
 A senha tem no máximo 72 **bytes** em UTF-8, o limite do bcrypt: uma letra acentuada conta como 2.
 
