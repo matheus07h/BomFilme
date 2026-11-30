@@ -17,7 +17,7 @@ A visão geral do sistema, com o serviço Go e o fluxo de compra, está em
 | | `…adaptadores.banco` | Entidades JPA (`*Entidade`), repositórios Panache, `ViolacoesDoBanco`, `Paginas` | `dominio` |
 | | `…adaptadores.tmdb` | `ClienteTMDB`, os DTOs do TMDB e `AdaptadorDoTMDB` | `dominio` |
 | | `…adaptadores.pagamentos` | `AdaptadorDePagamentosGrpc`, o cliente gRPC do serviço Go | `dominio` |
-| | `…adaptadores.seguranca` | `CifradorBcrypt` (hash de senha) e `EmissorDeTokensJwt` (token de acesso) | `dominio` |
+| | `…adaptadores.seguranca` | `CifradorBcrypt` (hash de senha), `EmissorDeTokensJwt` (token de acesso) e `PromocaoDoAdministrador` (primeiro admin) | `dominio`, `aplicacao` |
 | | `…adaptadores.agendamento` | `RecuperacaoDeComprasPendentes`, a tarefa que dispara a recuperação das compras pendentes | `aplicacao` |
 
 Direção da dependência: `adaptadores → aplicacao → dominio`. A seta só aponta para
@@ -86,6 +86,10 @@ desaparecia no meio.
 
 ## Adaptador HTTP
 
+- **Permissão**: toda rota de escrita declara quem pode chamá-la, com
+  `@RolesAllowed(Papeis.ADMIN)`, `@Authenticated` ou `@PermitAll`, e documenta no OpenAPI o
+  `@SecurityRequirement` e as respostas `401` e `403`. `RotasDeEscritaTest` reprova rota de
+  escrita sem essa decisão, e `PermissoesTest` confere as recusas rota a rota.
 - **Erros** em *problem details* da RFC 9457 (`application/problem+json`), com `type`,
   `title`, `status`, `detail` e, na validação, o membro de extensão `violacoes`. As
   fábricas estão em `Problemas`, para a mesma classe de erro não ganhar URNs

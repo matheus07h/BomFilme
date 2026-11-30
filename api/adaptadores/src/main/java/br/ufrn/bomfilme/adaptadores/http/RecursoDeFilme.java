@@ -5,7 +5,9 @@ import br.ufrn.bomfilme.dominio.FiltroDeFilmes;
 import br.ufrn.bomfilme.dominio.Pagina;
 import br.ufrn.bomfilme.dominio.Paginacao;
 import br.ufrn.bomfilme.dominio.ResultadoSincronizacao;
+import io.quarkus.cache.CacheResult;
 import jakarta.inject.Inject;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
@@ -26,6 +28,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 @Path("/filmes")
@@ -37,6 +40,8 @@ public class RecursoDeFilme {
     ServicoDeFilmes servico;
 
     @POST
+    @RolesAllowed(Papeis.ADMIN)
+    @SecurityRequirement(name = ConfiguracaoOpenApi.ESQUEMA_JWT)
     @Path("/importar-basico/{tmdbId}")
     @Operation(summary = "Importa um filme do TMDB sem elenco",
             description = """
@@ -50,12 +55,18 @@ public class RecursoDeFilme {
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     @APIResponse(responseCode = "502", description = "O TMDB está indisponível ou recusou a consulta",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "401", description = "Sem token, ou token inválido ou expirado",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "403", description = "O usuário não é administrador",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     public FilmeResponse importarBasico(
             @Parameter(description = "Id do filme no TMDB") @PathParam("tmdbId") long tmdbId) {
         return FilmeResponse.de(servico.importarBasico(tmdbId));
     }
 
     @POST
+    @RolesAllowed(Papeis.ADMIN)
+    @SecurityRequirement(name = ConfiguracaoOpenApi.ESQUEMA_JWT)
     @Path("/importar-completo/{tmdbId}")
     @Operation(summary = "Importa um filme do TMDB com elenco e diretores",
             description = "Igual ao básico, mais os seis primeiros nomes do elenco e os diretores.")
@@ -66,6 +77,10 @@ public class RecursoDeFilme {
     @APIResponse(responseCode = "422", description = "O filme não tem data de lançamento no TMDB e não entra no catálogo",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     @APIResponse(responseCode = "502", description = "O TMDB está indisponível ou recusou a consulta",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "401", description = "Sem token, ou token inválido ou expirado",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "403", description = "O usuário não é administrador",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     public FilmeResponse importarCompleto(
             @Parameter(description = "Id do filme no TMDB") @PathParam("tmdbId") long tmdbId) {
@@ -133,6 +148,8 @@ public class RecursoDeFilme {
     }
 
     @POST
+    @RolesAllowed(Papeis.ADMIN)
+    @SecurityRequirement(name = ConfiguracaoOpenApi.ESQUEMA_JWT)
     @Path("/sincronizar-populares")
     @Operation(summary = "Atualiza a popularidade dos filmes já importados",
             description = """
@@ -144,6 +161,10 @@ public class RecursoDeFilme {
     @APIResponse(responseCode = "400", description = "Página fora da faixa aceita pelo TMDB",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     @APIResponse(responseCode = "502", description = "O TMDB está indisponível ou recusou a consulta",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "401", description = "Sem token, ou token inválido ou expirado",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "403", description = "O usuário não é administrador",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     public ResultadoSincronizacao sincronizarPopulares(
             @Parameter(description = "Página do ranking de populares do TMDB, entre 1 e 500")
@@ -160,12 +181,15 @@ public class RecursoDeFilme {
             content = @Content(schema = @Schema(implementation = FilmeResponse.class)))
     @APIResponse(responseCode = "404", description = "Não existe filme com esse id",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @CacheResult(cacheName = "filmes-detalhe")
     public FilmeResponse buscarPorId(
             @Parameter(description = "Id do filme no catálogo") @PathParam("id") long id) {
         return FilmeResponse.de(servico.porId(id));
     }
 
     @DELETE
+    @RolesAllowed(Papeis.ADMIN)
+    @SecurityRequirement(name = ConfiguracaoOpenApi.ESQUEMA_JWT)
     @Path("/{id}")
     @Operation(summary = "Remove um filme do catálogo",
             description = "A remoção é recusada enquanto houver sessões programadas para o filme.")
@@ -173,6 +197,10 @@ public class RecursoDeFilme {
     @APIResponse(responseCode = "404", description = "Não existe filme com esse id",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     @APIResponse(responseCode = "409", description = "O filme ainda possui sessões vinculadas",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "401", description = "Sem token, ou token inválido ou expirado",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "403", description = "O usuário não é administrador",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     public Response deletar(@Parameter(description = "Id do filme no catálogo") @PathParam("id") long id) {
         servico.remover(id);

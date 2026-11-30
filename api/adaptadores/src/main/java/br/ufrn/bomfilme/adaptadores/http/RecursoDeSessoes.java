@@ -93,6 +93,8 @@ public class RecursoDeSessoes {
     }
 
     @POST
+    @RolesAllowed(Papeis.ADMIN)
+    @SecurityRequirement(name = ConfiguracaoOpenApi.ESQUEMA_JWT)
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(summary = "Programa uma sessão",
             description = """
@@ -110,12 +112,18 @@ public class RecursoDeSessoes {
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     @APIResponse(responseCode = "422", description = "O filme não tem duração cadastrada",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "401", description = "Sem token, ou token inválido ou expirado",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "403", description = "O usuário não é administrador",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     public Response criar(@Valid @NotNull(message = "o corpo da requisição é obrigatório") NovaSessao nova) {
         Sessao sessao = servico.criar(nova.salaId(), nova.filmeId(), nova.inicio());
         return Response.created(URI.create("/sessoes/" + sessao.id())).entity(sessao).build();
     }
 
     @PUT
+    @RolesAllowed(Papeis.ADMIN)
+    @SecurityRequirement(name = ConfiguracaoOpenApi.ESQUEMA_JWT)
     @Path("/{id}")
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(summary = "Reprograma uma sessão",
@@ -130,6 +138,10 @@ public class RecursoDeSessoes {
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     @APIResponse(responseCode = "422", description = "O filme não tem duração cadastrada",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "401", description = "Sem token, ou token inválido ou expirado",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "403", description = "O usuário não é administrador",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     public Sessao atualizar(
             @Parameter(description = "Id da sessão") @PathParam("id") long id,
             @Valid @NotNull(message = "o corpo da requisição é obrigatório") NovaSessao dados) {
@@ -137,6 +149,8 @@ public class RecursoDeSessoes {
     }
 
     @DELETE
+    @RolesAllowed(Papeis.ADMIN)
+    @SecurityRequirement(name = ConfiguracaoOpenApi.ESQUEMA_JWT)
     @Path("/{id}")
     @Operation(summary = "Cancela uma sessão",
             description = "O cancelamento é recusado enquanto houver assentos ocupados na sessão.")
@@ -144,6 +158,10 @@ public class RecursoDeSessoes {
     @APIResponse(responseCode = "404", description = "Não existe sessão com esse id",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     @APIResponse(responseCode = "409", description = "A sessão já possui assentos ocupados",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "401", description = "Sem token, ou token inválido ou expirado",
+            content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
+    @APIResponse(responseCode = "403", description = "O usuário não é administrador",
             content = @Content(mediaType = Problema.MEDIA_TYPE, schema = @Schema(implementation = Problema.class)))
     public Response remover(@Parameter(description = "Id da sessão") @PathParam("id") long id) {
         servico.remover(id);
@@ -165,7 +183,7 @@ public class RecursoDeSessoes {
 
     @POST
     @Path("/{id}/assentos/{assentoId}")
-    @RolesAllowed("ADMIN")
+    @RolesAllowed(Papeis.ADMIN)
     @SecurityRequirement(name = ConfiguracaoOpenApi.ESQUEMA_JWT)
     @Operation(summary = "Ocupa um assento na sessão sem passar pela compra (administrativo)",
             description = """

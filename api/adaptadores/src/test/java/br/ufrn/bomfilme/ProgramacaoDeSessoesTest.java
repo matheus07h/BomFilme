@@ -24,11 +24,27 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import org.hibernate.exception.ConstraintViolationException;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /** Testes de ponta a ponta do CRUD de /sessoes e do conflito de horários na mesma sala (issue #10). */
 @QuarkusTest
 class ProgramacaoDeSessoesTest {
+
+    @Inject
+    Sessoes contasDeTeste;
+
+    /** As rotas de gestão do catálogo exigem ADMIN (issue #17): estes testes entram como admin. */
+    @BeforeEach
+    void entrarComoAdmin() {
+        contasDeTeste.entrarComoAdmin();
+    }
+
+    @AfterEach
+    void sair() {
+        Sessoes.sair();
+    }
 
     private static final AtomicLong PROXIMO_TMDB_ID = new AtomicLong(3_000_000);
 
@@ -43,9 +59,6 @@ class ProgramacaoDeSessoesTest {
 
     @Inject
     RepositorioDeSessoes sessoes;
-
-    @Inject
-    Sessoes contas;
 
     private static String nomeUnico(String prefixo) {
         return prefixo + " " + UUID.randomUUID().toString().substring(0, 8);
@@ -265,8 +278,7 @@ class ProgramacaoDeSessoesTest {
                 .when().post("/salas/{id}/assentos", salaId)
                 .then().statusCode(201)
                 .extract().path("id");
-        given().header("Authorization", contas.bearerDeAdmin())
-                .when().post("/sessoes/{id}/assentos/{assentoId}", ocupada, assentoId).then().statusCode(201);
+        given().when().post("/sessoes/{id}/assentos/{assentoId}", ocupada, assentoId).then().statusCode(201);
 
         given().when().delete("/sessoes/{id}", livre).then().statusCode(204);
         given().when().get("/sessoes/{id}", livre).then().statusCode(404);

@@ -23,7 +23,10 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import static org.hamcrest.Matchers.not;
 
 /**
  * Regressões apontadas no review do PR #26.
@@ -33,6 +36,20 @@ import org.junit.jupiter.api.Test;
  */
 @QuarkusTest
 class ImportacaoDeFilmesTest {
+
+    @Inject
+    Sessoes contasDeTeste;
+
+    /** As rotas de gestão do catálogo exigem ADMIN (issue #17): estes testes entram como admin. */
+    @BeforeEach
+    void entrarComoAdmin() {
+        contasDeTeste.entrarComoAdmin();
+    }
+
+    @AfterEach
+    void sair() {
+        Sessoes.sair();
+    }
 
     private static final AtomicLong PROXIMO_TMDB_ID = new AtomicLong(950_000);
 
@@ -155,5 +172,58 @@ class ImportacaoDeFilmesTest {
                 .body("status", is(500))
                 // a mensagem não expõe detalhe interno; a causa fica no log
                 .body("detail", is("erro interno ao acessar o banco de dados"));
+    }
+
+    @Test
+    void importarFilmeComGeneroNovoAtualizaListaEmCache() {
+        long tmdbId = tmdbIdUnico();
+        long generoId = tmdbIdUnico();
+        String nomeDoGenero = "Gênero de teste " + generoId;
+
+        when(clienteTMDB.buscarPorId(eq(tmdbId), isNull()))
+                .thenReturn(filme(tmdbId, "Filme de teste", "Sinopse",
+                        List.of(new GeneroTMDBResponse(generoId, nomeDoGenero)), null));
+
+        given().when().get("/generos")
+                .then().statusCode(200)
+                .body("nome", not(hasItem(nomeDoGenero)));
+
+        given().when().post("/filmes/importar-basico/{t}", tmdbId)
+                .then().statusCode(200);
+
+        given().when().get("/generos")
+                .then().statusCode(200)
+                .body("nome", hasItem(nomeDoGenero));
+    }
+
+    @Test
+    void reimportarEExcluirFilmeInvalidamODetalheEmCache() {
+        long tmdbId = tmdbIdUnico();
+        when(clienteTMDB.buscarPorId(eq(tmdbId), isNull()))
+                .thenReturn(
+                        filme(tmdbId, "Título original", "Sinopse", List.of(), null),
+                        filme(tmdbId, "Título atualizado", "Sinopse", List.of(), null));
+
+        int id = given().when().post("/filmes/importar-basico/{t}", tmdbId)
+                .then().statusCode(200)
+                .extract().path("id");
+
+        given().when().get("/filmes/{id}", id)
+                .then().statusCode(200)
+                .body("titulo", is("Título original"));
+
+        given().when().post("/filmes/importar-basico/{t}", tmdbId)
+                .then().statusCode(200)
+                .body("id", is(id));
+
+        given().when().get("/filmes/{id}", id)
+                .then().statusCode(200)
+                .body("titulo", is("Título atualizado"));
+
+        given().when().delete("/filmes/{id}", id)
+                .then().statusCode(204);
+
+        given().when().get("/filmes/{id}", id)
+                .then().statusCode(404);
     }
 }
