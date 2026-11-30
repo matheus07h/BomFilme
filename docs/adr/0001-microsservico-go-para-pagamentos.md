@@ -28,9 +28,10 @@ conta própria e não guarda estado entre chamadas.
 A API Java chama esse serviço com um prazo (`deadline`) de 1 segundo, fora da
 transação de reserva do assento. Qualquer falha de comunicação, timeout ou
 resposta inesperada é convertida em `ErroDeDominio.ServicoExternoIndisponivel`
-e mapeada para HTTP 503 — a API continua respondendo mesmo com o serviço de
-pagamentos fora do ar, e a compra permanece `PENDENTE` até uma nova tentativa
-pela rotina de recuperação.
+no adaptador. `ServicoDeCompras` trata esse erro, mantém a compra `PENDENTE` e
+o endpoint responde HTTP 202 com a compra no corpo e `Location` para consultá-la.
+A API continua respondendo mesmo com o serviço de pagamentos fora do ar; a
+rotina de recuperação tenta decidir a compra depois.
 
 Go foi escolhido por favorecer I/O concorrente leve (muitas chamadas gRPC
 simultâneas, cada uma barata de manter) e por reforçar o limite de

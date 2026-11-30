@@ -37,9 +37,12 @@ O Blueprint:
   código que não passou nas verificações do grupo;
 - usa `/q/health/ready` como health check, que também confere a conexão com
   o banco;
-- recebe `BOMFILME_DB_URL`, `BOMFILME_DB_USER`, `BOMFILME_DB_PASSWORD` e
-  `TMDB_API_TOKEN` como segredos preenchidos manualmente no painel do
-  Render, nunca commitados.
+- recebe sete valores preenchidos no painel do Render, nunca commitados:
+  `BOMFILME_DB_URL`, `BOMFILME_DB_USER`, `BOMFILME_DB_PASSWORD`,
+  `TMDB_API_TOKEN`, `BOMFILME_JWT_CHAVE_PRIVADA_PEM`,
+  `BOMFILME_JWT_CHAVE_PUBLICA_PEM` e `BOMFILME_ADMIN_EMAIL`. As duas chaves
+  JWT são materializadas em arquivos pelo `entrypoint.sh` antes da subida da
+  API; o e-mail configurado identifica o usuário a promover a administrador.
 
 As migrações Flyway rodam de duas formas complementares: por uma task do
 `mise` (`mise run migrar`), que qualquer integrante roda localmente contra o
@@ -48,8 +51,8 @@ inicialização da própria API, como já acontecia em desenvolvimento local.
 
 O serviço Go de pagamentos continua existindo só no Docker Compose. A API
 precisa responder mesmo com ele fora do ar — o que a ADR 0001 já garante,
-via prazo de 1 segundo e conversão de falha em HTTP 503 — então publicar só
-a API não compromete esse critério.
+via prazo de 1 segundo e compra pendente com resposta HTTP 202 quando o
+pagamento falha — então publicar só a API não compromete esse critério.
 
 ## Alternativas consideradas
 
@@ -75,10 +78,10 @@ a API não compromete esse critério.
   tráfego; a primeira requisição depois da suspensão pode demorar cerca de
   um minuto. Isso é aceitável para uma entrega acadêmica, não para uso em
   produção real.
-- O time precisa manter os quatro segredos (`BOMFILME_DB_URL`,
-  `BOMFILME_DB_USER`, `BOMFILME_DB_PASSWORD`, `TMDB_API_TOKEN`) atualizados
-  manualmente no painel do Render sempre que o Neon girar a senha ou o
-  projeto for recriado.
+- O time precisa manter os sete valores configurados no painel do Render
+  atualizados. Se as credenciais do Neon, o token do TMDB ou as chaves JWT
+  mudarem, os respectivos valores precisam ser substituídos. O e-mail do
+  administrador também precisa acompanhar a conta escolhida para esse papel.
 - Qualquer mudança no `render.yaml` se propaga automaticamente para o
   serviço no próximo sync do Blueprint, inclusive mudanças que alterem
   custo — por isso o Blueprint é revisado como qualquer outro código, por
