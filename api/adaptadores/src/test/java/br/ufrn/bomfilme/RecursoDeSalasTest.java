@@ -16,11 +16,27 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /** Testes de ponta a ponta de /salas e /salas/{id}/assentos (issue #10). */
 @QuarkusTest
 class RecursoDeSalasTest {
+
+    @Inject
+    Sessoes contasDeTeste;
+
+    /** As rotas de gestão do catálogo exigem ADMIN (issue #17): estes testes entram como admin. */
+    @BeforeEach
+    void entrarComoAdmin() {
+        contasDeTeste.entrarComoAdmin();
+    }
+
+    @AfterEach
+    void sair() {
+        Sessoes.sair();
+    }
 
     private static final AtomicLong PROXIMO_TMDB_ID = new AtomicLong(2_000_000);
 

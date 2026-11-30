@@ -12,6 +12,9 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import java.util.Map;
 import java.util.UUID;
+import jakarta.inject.Inject;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -20,6 +23,20 @@ import org.junit.jupiter.api.Test;
  */
 @QuarkusTest
 class RecursoDeRedesTest {
+
+    @Inject
+    Sessoes contasDeTeste;
+
+    /** As rotas de gestão do catálogo exigem ADMIN (issue #17): estes testes entram como admin. */
+    @BeforeEach
+    void entrarComoAdmin() {
+        contasDeTeste.entrarComoAdmin();
+    }
+
+    @AfterEach
+    void sair() {
+        Sessoes.sair();
+    }
 
     /** Os testes compartilham o banco; nomes únicos evitam colisão entre eles. */
     private static String nomeUnico(String prefixo) {
