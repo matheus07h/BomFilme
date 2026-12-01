@@ -30,8 +30,9 @@ O Flyway aplica as migrações na inicialização da API.
      `awk '{printf "%s\\n", $0}' .chaves-jwt/privada.pem`. O Render não tem o
      volume local que monta essas chaves, então o `entrypoint.sh` as escreve em
      `/tmp/chaves-jwt/` a partir dessas variáveis antes de subir a API;
-   - `BOMFILME_ADMIN_EMAIL`: e-mail do usuário que a API promove a `ADMIN` no
-     próximo login (precisa já ter se cadastrado).
+   - `BOMFILME_ADMIN_EMAIL`: e-mail do usuário que a API promove a `ADMIN` na
+     próxima subida (precisa já ter se cadastrado; depois, faça login de novo
+     para receber um token com o papel novo).
 5. Aguarde a implantação e confira os logs do Flyway e o health check
    `/q/health/ready`. Faça uma requisição a `/q/openapi` sem o serviço Go no ar.
    Se a API ficar disponível, registre sua URL `onrender.com` no README.
