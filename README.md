@@ -106,7 +106,7 @@ Todas são opcionais no ambiente local; os valores padrão estão em `.env.examp
 | `BOMFILME_JWT_CHAVE_PRIVADA`, `BOMFILME_JWT_CHAVE_PUBLICA` | Caminho das chaves PEM dentro do contêiner | `/chaves-jwt/privada.pem` e `/chaves-jwt/publica.pem` |
 | `BOMFILME_JWT_CHAVE_PRIVADA_PEM`, `BOMFILME_JWT_CHAVE_PUBLICA_PEM` | Conteúdo das chaves, usado no Render, onde não há o volume `.chaves-jwt/` | não usado localmente |
 | `BOMFILME_PAGAMENTOS_HOST`, `BOMFILME_PAGAMENTOS_PORT` | Endereço gRPC do serviço Go | `pagamentos` e `50051` |
-| `BOMFILME_PAGAMENTOS_CENARIO` | Comportamento do serviço Go: `aprovacao`, `recusa`, `demora` (3 s, estoura o prazo) ou `falha` | `aprovacao` |
+| `BOMFILME_PAGAMENTOS_CENARIO` | Resposta do serviço Go: `aprovacao`, `recusa`, `demora` (3 s, estoura o prazo) ou `falha`. Para trocar, mude o `.env` e rode `docker compose up -d --wait` | `aprovacao` |
 
 ### Compilar e rodar os testes
 
@@ -239,7 +239,7 @@ Location: http://localhost:8080/compras/1
 {"id":1,"sessaoId":1,"assentoId":1,"valorCentavos":2500,"status":"CONFIRMADA","criadoEm":"2026-11-30T23:30:49.572642Z","ingresso":{"codigo":"e968abce-8f96-4dc9-a0dc-141111b5a631","emitidoEm":"2026-11-30T23:30:49.803528Z"}}
 ```
 
-O resultado depende do serviço de pagamentos:
+O resultado depende do serviço de pagamentos, controlado por `BOMFILME_PAGAMENTOS_CENARIO`:
 
 - aprovado: `201` com a compra `CONFIRMADA` e o ingresso;
 - recusado: `201` com a compra `RECUSADA`, sem ingresso;
